@@ -14,7 +14,7 @@ const Navbar = () => {
 
   const navLinks = [
     { path: "/", label: "HOME" },
-    { path: "/Calorie", label: "CALORIE" },
+    // { path: "/Calorie", label: "CALORIE" },
     { path: "/About", label: "ABOUT" },
     { path: "/Team", label: "TEAM" },
     { path: "/Login", label: authToken ? "Logout" : "Login/SignUp" },

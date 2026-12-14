@@ -9,9 +9,15 @@ import {
   deleteDish,
   shareDish,
   unshareDish,
+  generateDishQR,
+  revokeDishQR,
+  scanDishQR,
 } from "../controllers/dishController.js";
 
-import { authMiddleware } from "../middleware/authMiddleware.js";
+import {
+  authMiddleware,
+  optionalAuthMiddleware,
+} from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
@@ -23,6 +29,15 @@ router.get("/", authMiddleware, getDishes);
 
 // Create a dish.
 router.post("/", authMiddleware, createDish);
+
+// Scan a QR code (authentication optional).
+router.post("/scan", optionalAuthMiddleware, scanDishQR);
+
+// Generate a QR code (owner only).
+router.post("/:id/qr", authMiddleware, generateDishQR);
+
+// Revoke a QR code (owner only).
+router.delete("/:id/qr", authMiddleware, revokeDishQR);
 
 // View a dish through QR code (login required).
 router.get("/:id", authMiddleware, getDishById);

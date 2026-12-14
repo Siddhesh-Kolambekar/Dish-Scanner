@@ -30,7 +30,6 @@ const Calorie = () => {
       }));
       setFoodItems(updatedItems);
     }
-    console.log("this is scanned Data:",foodData)
   }, [foodData]);
 
   const [totalCalories, setTotalCalories] = useState(0);

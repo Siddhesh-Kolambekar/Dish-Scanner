@@ -4,12 +4,13 @@ import QRCode from "react-qr-code";
 import { Link } from "react-router-dom";
 import "../styles/QRCard.css";
 
-const FIREBASE_DATABASE_URL = import.meta.env.FIREBASE_DATABASE_URL;
+const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
 function QRCodeCard({ dish, dishName, jsonData, onDelete }) {
+  const authToken = localStorage.getItem("authToken");
   const [qrCodeVisible, setQrCodeVisible] = useState(false);
 
-  const generateQRCode = () => {
+  const generateQRCode = async() => {
     setQrCodeVisible(true);
   };
 
@@ -38,8 +39,12 @@ function QRCodeCard({ dish, dishName, jsonData, onDelete }) {
   };
 
   const deleteDish = () => {
-    fetch(`${FIREBASE_DATABASE_URL}/Dishes/${dish.id}.json`, {
+    fetch(`${VITE_BACKEND_URL}/api/dishes/${dish.id}`, {
       method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${authToken}`,
+      },
     })
       .then((response) => {
         if (!response.ok) {

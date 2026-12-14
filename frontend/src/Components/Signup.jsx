@@ -2,7 +2,7 @@ import { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
 
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
 const SignUp = () => {
   const [name, setFullName] = useState("");
@@ -23,7 +23,7 @@ const SignUp = () => {
     setIsLoading(true);
 
     try {
-      await axios.post(`${BACKEND_URL}/api/register`, {
+      await axios.post(`${VITE_BACKEND_URL}/api/register`, {
         name,
         email,
         password,

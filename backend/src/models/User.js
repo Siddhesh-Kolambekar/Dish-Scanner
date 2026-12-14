@@ -21,6 +21,19 @@ const userSchema = new mongoose.Schema(
       required: true,
       minlength: 8,
     },
+
+    // Controls whether the account can authenticate.
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+
+    // Increment to invalidate previously issued JWTs.
+    tokenVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   {
     timestamps: true,

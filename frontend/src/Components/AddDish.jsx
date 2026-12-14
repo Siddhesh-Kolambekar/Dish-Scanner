@@ -2,26 +2,31 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MoveLeft } from "lucide-react";
 
-const FIREBASE_DATABASE_URL = import.meta.env.FIREBASE_DATABASE_URL;
+const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
 function AddDish() {
+  const authToken = localStorage.getItem("authToken");
   const [dishName, setDishName] = useState("");
   const navigate = useNavigate();
   const [items, setItems] = useState([
-    { name: "", quantity: "", calories: "" },
+    { name: "", quantity: "", calories: 0 },
   ]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     const newDish = { dishName, items };
 
-    fetch(`${FIREBASE_DATABASE_URL}/Dishes/.json`, {
+    fetch(`${VITE_BACKEND_URL}/api/dishes`, {
       method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${authToken}`,
+      },
       body: JSON.stringify(newDish),
     })
       .then((response) => {
         if (!response.ok) {
-          throw new Error(`Firebase returned HTTP ${response.status}`);
+          throw new Error(`Backend returned HTTP ${response.status}`);
         }
         navigate("/all-dishes");
       })
@@ -32,12 +37,13 @@ function AddDish() {
 
   const handleItemChange = (index, e) => {
     const updatedItems = [...items];
-    updatedItems[index][e.target.name] = e.target.value;
+    updatedItems[index][e.target.name] =
+      e.target.name === "calories" ? Number(e.target.value) : e.target.value;
     setItems(updatedItems);
   };
 
   const addItem = () => {
-    setItems([...items, { name: "", quantity: "", calories: "" }]);
+    setItems([...items, { name: "", quantity: "", calories: 0 }]);
   };
 
   return (

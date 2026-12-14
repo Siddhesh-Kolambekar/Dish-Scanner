@@ -1,7 +1,10 @@
 import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AdminLoginContext } from "../../Context/AdminLoginContext";
+import axios from "axios";
 // import "../styles/Login.css";
+
+const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
 const AdminLogin = () => {
   const [email, setEmail] = useState("");
@@ -11,20 +14,35 @@ const AdminLogin = () => {
   const navigate = useNavigate();
 
 
-  const handleSubmit = (e) => {
+  // const handleSubmit = (e) => {
+  //   e.preventDefault();
+
+  //   // Hardcoded admin credentials
+  //   const hardcodedEmail = "admin@gmail.com";
+  //   const hardcodedPassword = "admin123";
+
+  //   if (email === hardcodedEmail && password === hardcodedPassword) {
+  //     localStorage.setItem("authToken", "hardcoded-token"); 
+  //     AdminLoginUpdater()
+  //     // Store token for session
+  //     navigate("/all-dishes"); // Redirect after login
+  //   } else {
+  //     setErrorMessage("Invalid email or password.");
+  //   }
+  // };
+
+  const handleSubmit = async(e) => {
     e.preventDefault();
-
-    // Hardcoded admin credentials
-    const hardcodedEmail = "admin@gmail.com";
-    const hardcodedPassword = "admin123";
-
-    if (email === hardcodedEmail && password === hardcodedPassword) {
-      localStorage.setItem("authToken", "hardcoded-token"); 
-      AdminLoginUpdater()
-      // Store token for session
+    try{
+      const response = await axios.post(`${BACKEND_URL}/api/login`, {
+        email,
+        password,
+      });
+      localStorage.setItem("authToken", response.data.token);
+      AdminLoginUpdater();
       navigate("/all-dishes"); // Redirect after login
-    } else {
-      setErrorMessage("Invalid email or password.");
+    }catch{
+      setErrorMessage("Invalid email or password.")
     }
   };
 

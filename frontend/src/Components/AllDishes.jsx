@@ -3,19 +3,25 @@ import QRCodeCard from "./QRCodeCard.jsx";
 import { useNavigate } from "react-router-dom";
 import { AdminLoginContext } from "../Context/AdminLoginContext.jsx";
 
-const FIREBASE_DATABASE_URL = import.meta.env.FIREBASE_DATABASE_URL;
+const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
 function AllDishes() {
+  const authToken = localStorage.getItem("authToken");
   const { AdminLogin, AdminLoginUpdater } = useContext(AdminLoginContext);
   const [menuData, setMenuData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetch(`${FIREBASE_DATABASE_URL}/Dishes/.json`)
+    fetch(`${VITE_BACKEND_URL}/api/dishes`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${authToken}`,
+      },
+    })
       .then((response) => {
         if (!response.ok) {
-          throw new Error(`Firebase returned HTTP ${response.status}`);
+          throw new Error(`Backend returned HTTP ${response.status}`);
         }
         return response.json();
       })
@@ -29,10 +35,10 @@ function AllDishes() {
         setIsLoading(false);
       })
       .catch((error) => {
-        console.error("Error fetching data from Firebase:", error);
+        console.error("Error fetching data from Backend:", error);
         setIsLoading(false);
       });
-  }, []);
+  }, [authToken]);
 
   const handleDelete = (id) => {
     setMenuData(menuData.filter((dish) => dish.id !== id)); // Update the state to remove the dish

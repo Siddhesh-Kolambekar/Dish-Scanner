@@ -1,9 +1,12 @@
 import mongoose from "mongoose";
 
+import { createHash, randomBytes } from "crypto";
 import firebaseDB from "../config/firebase.js";
 import User from "../models/User.js";
+import { encryptData, decryptData } from "../utils/encryption.js";
 
 const dishesRef = firebaseDB.ref("Dishes");
+const userSharedDishesRef = firebaseDB.ref("UserSharedDishes");
 
 // Validate Firebase Realtime Database keys.
 const isValidDishId = (id) =>
@@ -12,11 +15,37 @@ const isValidDishId = (id) =>
   id.length <= 768 &&
   !/[.#$\[\]/]/.test(id);
 
-// Return a consistent dish object.
-const formatDish = (id, dish) => ({
-  id,
-  ...dish,
-});
+const generateQrToken = () => {
+  return randomBytes(32).toString("base64url");
+};
+
+const hashQrToken = (token) => {
+  return createHash("sha256")
+    .update(token)
+    .digest("hex");
+};
+
+const isValidQrToken = (token) => {
+  return (
+    typeof token === "string" &&
+    /^[A-Za-z0-9_-]{43}$/.test(token)
+  );
+};
+
+// Return a consistent dish object with decrypted recipe contents.
+const formatDish = (id, dish) => {
+  const { encryptedContent, qr, ...dishMetadata } = dish;
+
+  const decryptedContent = encryptedContent
+    ? decryptData(encryptedContent)
+    : {};
+
+  return {
+    id,
+    ...dishMetadata,
+    ...decryptedContent,
+  };
+};
 
 // Create a dish.
 export const createDish = async (req, res) => {
@@ -61,13 +90,26 @@ export const createDish = async (req, res) => {
       });
     }
 
+    const normalizedDishName = dishName.trim();
+    const isDishPublic = isPublic ?? false;
+
     const newDish = {
-      dishName: dishName.trim(),
       ownerId: req.user.userId,
-      isPublic: isPublic ?? false,
+      isPublic: isDishPublic,
       sharedWith: [],
-      items,
     };
+
+    if (isDishPublic) {
+      // Public recipes remain readable for public discovery.
+      newDish.dishName = normalizedDishName;
+      newDish.items = items;
+    } else {
+      // Private recipe contents are encrypted before Firebase storage.
+      newDish.encryptedContent = encryptData({
+        dishName: normalizedDishName,
+        items,
+      });
+    }
 
     const newDishRef = dishesRef.push();
 
@@ -75,7 +117,12 @@ export const createDish = async (req, res) => {
 
     return res.status(201).json({
       message: "Dish created successfully",
-      dish: formatDish(newDishRef.key, newDish),
+      dish: {
+        id: newDishRef.key,
+        ...newDish,
+        dishName: normalizedDishName,
+        items,
+      },
     });
   } catch (error) {
     console.error("Create dish error:", error);
@@ -86,15 +133,212 @@ export const createDish = async (req, res) => {
   }
 };
 
+export const generateDishQR = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidDishId(id)) {
+      return res.status(404).json({
+        message: "Dish not found",
+      });
+    }
+
+    const dishRef = dishesRef.child(id);
+    const snapshot = await dishRef.once("value");
+
+    if (!snapshot.exists()) {
+      return res.status(404).json({
+        message: "Dish not found",
+      });
+    }
+
+    const dish = snapshot.val();
+
+    if (dish.ownerId !== req.user.userId) {
+      return res.status(403).json({
+        message: "Only the dish owner can generate a QR code",
+      });
+    }
+
+    const token = generateQrToken();
+    const tokenHash = hashQrToken(token);
+
+    const oldTokenHash = dish.qr?.tokenHash;
+
+    const updates = {
+      [`Dishes/${id}/qr`]: {
+        tokenHash,
+        createdAt: Date.now(),
+        version: 1,
+      },
+      [`DishQrTokens/${tokenHash}`]: id,
+    };
+
+    // Remove the previous token index when regenerating.
+    if (
+      typeof oldTokenHash === "string" &&
+      /^[a-f0-9]{64}$/.test(oldTokenHash)
+    ) {
+      updates[`DishQrTokens/${oldTokenHash}`] = null;
+    }
+
+    // Atomically update the dish and token index.
+    await firebaseDB.ref().update(updates);
+
+    return res.status(201).json({
+      message: "QR code generated successfully",
+      token,
+    });
+  } catch (error) {
+    console.error("Generate QR error:", error);
+
+    return res.status(500).json({
+      message: "Failed to generate QR code",
+    });
+  }
+};
+
+export const revokeDishQR = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidDishId(id)) {
+      return res.status(404).json({
+        message: "Dish not found",
+      });
+    }
+
+    const dishRef = dishesRef.child(id);
+    const snapshot = await dishRef.once("value");
+
+    if (!snapshot.exists()) {
+      return res.status(404).json({
+        message: "Dish not found",
+      });
+    }
+
+    const dish = snapshot.val();
+
+    if (dish.ownerId !== req.user.userId) {
+      return res.status(403).json({
+        message: "Only the dish owner can revoke its QR code",
+      });
+    }
+
+    const tokenHash = dish.qr?.tokenHash;
+
+    const updates = {
+      [`Dishes/${id}/qr`]: null,
+    };
+
+    if (typeof tokenHash === "string" && /^[a-f0-9]{64}$/.test(tokenHash)) {
+      updates[`DishQrTokens/${tokenHash}`] = null;
+    }
+
+    await firebaseDB.ref().update(updates);
+
+    return res.status(200).json({
+      message: "QR code revoked successfully",
+    });
+  } catch (error) {
+    console.error("Revoke QR error:", error);
+
+    return res.status(500).json({
+      message: "Failed to revoke QR code",
+    });
+  }
+};
+
+export const scanDishQR = async (req, res) => {
+  try {
+    const { token } = req.body;
+
+    if (!isValidQrToken(token)) {
+      return res.status(404).json({
+        message: "Invalid or unavailable QR code",
+      });
+    }
+
+    // Hash the scanned token before database lookup.
+    const tokenHash = hashQrToken(token);
+
+    // Direct lookup using the SHA-256 index.
+    const tokenSnapshot = await firebaseDB
+      .ref("DishQrTokens")
+      .child(tokenHash)
+      .once("value");
+
+    if (!tokenSnapshot.exists()) {
+      return res.status(404).json({
+        message: "Invalid or unavailable QR code",
+      });
+    }
+
+    const dishId = tokenSnapshot.val();
+
+    if (!isValidDishId(dishId)) {
+      return res.status(404).json({
+        message: "Invalid or unavailable QR code",
+      });
+    }
+
+    const dishSnapshot = await dishesRef.child(dishId).once("value");
+
+    if (!dishSnapshot.exists()) {
+      return res.status(404).json({
+        message: "Invalid or unavailable QR code",
+      });
+    }
+
+    const dish = dishSnapshot.val();
+
+    // Verify that the token is still the dish's active token.
+    if (dish.qr?.tokenHash !== tokenHash) {
+      return res.status(404).json({
+        message: "Invalid or unavailable QR code",
+      });
+    }
+
+    // Public recipes can be accessed without authentication.
+    const isOwner = req.user?.userId === dish.ownerId;
+
+    const isShared =
+      typeof req.user?.userId === "string" &&
+      Array.isArray(dish.sharedWith) &&
+      dish.sharedWith.includes(req.user.userId);
+
+    const canAccess = dish.isPublic === true || isOwner || isShared;
+
+    if (!canAccess) {
+      return res.status(404).json({
+        message: "Invalid or unavailable QR code",
+      });
+    }
+
+    // Decrypt only after access authorization.
+    return res.status(200).json(formatDish(dishId, dish));
+  } catch (error) {
+    console.error("Scan dish QR error:", error);
+
+    return res.status(500).json({
+      message: "Failed to scan QR code",
+    });
+  }
+};
+
 // Get all public dishes (public page).
 export const getPublicDishes = async (req, res) => {
   try {
-    const snapshot = await dishesRef.once("value");
+    const snapshot = await dishesRef
+      .orderByChild("isPublic")
+      .equalTo(true)
+      .once("value");
+
     const data = snapshot.val() || {};
 
-    const dishes = Object.entries(data)
-      .filter(([, dish]) => dish.isPublic === true)
-      .map(([id, dish]) => formatDish(id, dish));
+    const dishes = Object.entries(data).map(([id, dish]) =>
+      formatDish(id, dish),
+    );
 
     return res.status(200).json(dishes);
   } catch (error) {
@@ -109,26 +353,54 @@ export const getPublicDishes = async (req, res) => {
 // Get dishes accessible to the logged-in user.
 export const getDishes = async (req, res) => {
   try {
-    const snapshot = await dishesRef.once("value");
-    const data = snapshot.val() || {};
+    const userId = req.user.userId;
 
-    const dishes = Object.entries(data)
-      .filter(([, dish]) => {
-        const isOwner = dish.ownerId === req.user.userId;
+    // Fetch public, owned, and shared dish references.
+    const [publicSnapshot, ownerSnapshot, sharedSnapshot] = await Promise.all([
+      dishesRef.orderByChild("isPublic").equalTo(true).once("value"),
 
-        const isShared =
-          Array.isArray(dish.sharedWith) &&
-          dish.sharedWith.some(
-            (sharedUserId) =>
-              typeof sharedUserId === "string" &&
-              sharedUserId.toLowerCase() === req.user.userId.toLowerCase(),
-          );
+      dishesRef.orderByChild("ownerId").equalTo(userId).once("value"),
 
-        return dish.isPublic === true || isOwner || isShared;
-      })
-      .map(([id, dish]) => formatDish(id, dish));
+      userSharedDishesRef.child(userId).once("value"),
+    ]);
 
-    return res.status(200).json(dishes);
+    const dishesMap = new Map();
+
+    // Add public dishes.
+    Object.entries(publicSnapshot.val() || {}).forEach(([id, dish]) => {
+      dishesMap.set(id, formatDish(id, dish));
+    });
+
+    // Add owned dishes.
+    Object.entries(ownerSnapshot.val() || {}).forEach(([id, dish]) => {
+      dishesMap.set(id, formatDish(id, dish));
+    });
+
+    // Fetch only dishes shared with this user.
+    const sharedDishIds = Object.entries(sharedSnapshot.val() || {})
+      .filter(([, isShared]) => isShared === true)
+      .map(([dishId]) => dishId);
+
+    const sharedDishSnapshots = await Promise.all(
+      sharedDishIds.map((dishId) => dishesRef.child(dishId).once("value")),
+    );
+
+    sharedDishSnapshots.forEach((snapshot) => {
+      if (!snapshot.exists()) return;
+
+      const dish = snapshot.val();
+      const id = snapshot.key;
+
+      // Verify actual sharing permission before returning.
+      const isShared =
+        Array.isArray(dish.sharedWith) && dish.sharedWith.includes(userId);
+
+      if (isShared) {
+        dishesMap.set(id, formatDish(id, dish));
+      }
+    });
+
+    return res.status(200).json(Array.from(dishesMap.values()));
   } catch (error) {
     console.error("Get dishes error:", error);
 
@@ -268,24 +540,46 @@ export const updateDish = async (req, res) => {
       });
     }
 
-    const updates = {};
-
-    if (dishName !== undefined) {
-      updates.dishName = dishName.trim();
-    }
-
-    if (items !== undefined) {
-      updates.items = items;
-    }
-
-    if (isPublic !== undefined) {
-      updates.isPublic = isPublic;
-    }
-
-    if (Object.keys(updates).length === 0) {
+    if (
+      dishName === undefined &&
+      items === undefined &&
+      isPublic === undefined
+    ) {
       return res.status(400).json({
         message: "At least one valid field is required",
       });
+    }
+
+    // Read existing contents, supporting encrypted and older plaintext dishes.
+    const currentContent = dish.encryptedContent
+      ? decryptData(dish.encryptedContent)
+      : {
+          dishName: dish.dishName,
+          items: dish.items,
+        };
+
+    const updatedContent = {
+      dishName:
+        dishName !== undefined ? dishName.trim() : currentContent.dishName,
+      items: items !== undefined ? items : currentContent.items,
+    };
+
+    const nextIsPublic = isPublic ?? dish.isPublic === true;
+
+    const updates = {
+      isPublic: nextIsPublic,
+    };
+
+    if (nextIsPublic) {
+      // Public recipe contents remain readable.
+      updates.dishName = updatedContent.dishName;
+      updates.items = updatedContent.items;
+      updates.encryptedContent = null;
+    } else {
+      // Private recipe contents remain encrypted.
+      updates.dishName = null;
+      updates.items = null;
+      updates.encryptedContent = encryptData(updatedContent);
     }
 
     await dishRef.update(updates);
@@ -331,7 +625,31 @@ export const deleteDish = async (req, res) => {
       });
     }
 
-    await dishRef.remove();
+    const sharedWith = Array.isArray(snapshot.val().sharedWith)
+      ? snapshot.val().sharedWith
+      : [];
+
+    const updates = {
+      [`Dishes/${id}`]: null,
+    };
+
+    // Remove the QR token index too.
+    const qrTokenHash = snapshot.val().qr?.tokenHash;
+
+    if (
+      typeof qrTokenHash === "string" &&
+      /^[a-f0-9]{64}$/.test(qrTokenHash)
+    ) {
+      updates[`DishQrTokens/${qrTokenHash}`] = null;
+    }
+
+    sharedWith.forEach((userId) => {
+      if (typeof userId === "string") {
+        updates[`UserSharedDishes/${userId}/${id}`] = null;
+      }
+    });
+
+    await firebaseDB.ref().update(updates);
 
     return res.status(200).json({
       message: "Dish deleted successfully",
@@ -444,6 +762,11 @@ export const shareDish = async (req, res) => {
       });
     }
 
+    await userSharedDishesRef
+      .child(recipientId)
+      .child(id)
+      .set(true);
+
     return res.status(200).json({
       message: "Dish shared successfully",
     });
@@ -513,6 +836,11 @@ export const unshareDish = async (req, res) => {
         message: "User does not have access to this dish",
       });
     }
+
+    await userSharedDishesRef
+      .child(userId)
+      .child(id)
+      .remove();
 
     return res.status(200).json({
       message: "Dish access revoked successfully",
