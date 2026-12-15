@@ -4,6 +4,7 @@ import { createHash, randomBytes } from "crypto";
 import firebaseDB from "../config/firebase.js";
 import User from "../models/User.js";
 import { encryptData, decryptData } from "../utils/encryption.js";
+import { encryptQrToken, decryptQrToken } from "../utils/qrTokenEncryption.js";
 
 const dishesRef = firebaseDB.ref("Dishes");
 const userSharedDishesRef = firebaseDB.ref("UserSharedDishes");
@@ -163,18 +164,21 @@ export const generateDishQR = async (req, res) => {
     const token = generateQrToken();
     const tokenHash = hashQrToken(token);
 
+    // Encrypt the token before storing it.
+    const encryptedToken = encryptQrToken(token);
+
     const oldTokenHash = dish.qr?.tokenHash;
 
     const updates = {
       [`Dishes/${id}/qr`]: {
         tokenHash,
+        encryptedToken,
         createdAt: Date.now(),
         version: 1,
       },
       [`DishQrTokens/${tokenHash}`]: id,
     };
 
-    // Remove the previous token index when regenerating.
     if (
       typeof oldTokenHash === "string" &&
       /^[a-f0-9]{64}$/.test(oldTokenHash)
@@ -182,7 +186,6 @@ export const generateDishQR = async (req, res) => {
       updates[`DishQrTokens/${oldTokenHash}`] = null;
     }
 
-    // Atomically update the dish and token index.
     await firebaseDB.ref().update(updates);
 
     return res.status(201).json({
@@ -194,6 +197,75 @@ export const generateDishQR = async (req, res) => {
 
     return res.status(500).json({
       message: "Failed to generate QR code",
+    });
+  }
+};
+
+export const getDishQR = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidDishId(id)) {
+      return res.status(404).json({
+        message: "Dish not found",
+      });
+    }
+
+    const snapshot = await dishesRef.child(id).once("value");
+
+    if (!snapshot.exists()) {
+      return res.status(404).json({
+        message: "Dish not found",
+      });
+    }
+
+    const dish = snapshot.val();
+
+    const userId = req.user?.userId;
+
+    const isOwner = userId === dish.ownerId;
+
+    const isShared =
+      typeof userId === "string" &&
+      Array.isArray(dish.sharedWith) &&
+      dish.sharedWith.includes(userId);
+
+    const canAccess = dish.isPublic === true || isOwner || isShared;
+
+    if (!canAccess) {
+      return res.status(404).json({
+        message: "Dish not found",
+      });
+    }
+
+    if (
+      !dish.qr ||
+      typeof dish.qr.tokenHash !== "string" ||
+      !dish.qr.encryptedToken
+    ) {
+      return res.status(404).json({
+        message: "QR code has not been generated",
+      });
+    }
+
+    const token = decryptQrToken(dish.qr.encryptedToken);
+
+    // Verify that the encrypted token matches its stored hash.
+    if (hashQrToken(token) !== dish.qr.tokenHash) {
+      return res.status(500).json({
+        message: "QR token verification failed",
+      });
+    }
+
+    return res.status(200).json({
+      message: "QR code retrieved successfully",
+      token,
+    });
+  } catch (error) {
+    console.error("Get QR error:", error);
+
+    return res.status(500).json({
+      message: "Failed to retrieve QR code",
     });
   }
 };

@@ -26,6 +26,17 @@ function AddDish() {
         },
       });
       navigate("/all-dishes");
+
+      await axios.post(
+        `${VITE_BACKEND_URL}/api/dishes/${response.data.dish.id}/qr`,
+        {},
+        {
+          headers: {
+            Authorization: `Bearer ${authToken}`,
+          },
+        },
+      );
+
       notify.success(response?.data?.message || "Dish added");
     } catch (error) {
       notify.error(error?.response?.data?.message || "Something went wrong");

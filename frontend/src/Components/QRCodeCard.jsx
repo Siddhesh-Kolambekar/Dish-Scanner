@@ -8,12 +8,49 @@ import "../styles/QRCard.css";
 
 const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
-function QRCodeCard({ dish, dishName, jsonData, onDelete }) {
+function QRCodeCard({ dish, dishName, onDelete }) {
   const notify = useNotification();
   const authToken = localStorage.getItem("authToken");
   const [qrCodeVisible, setQrCodeVisible] = useState(false);
+  const [qrToken, setQrToken] = useState(null);
 
-  const generateQRCode = async() => {
+  const handleQRCode = async(shouldGenerateQR=false) => {
+    if (shouldGenerateQR === true) {
+      try {
+        const response = await axios.post(
+          `${VITE_BACKEND_URL}/api/dishes/${dish.id}/qr`,
+          {},
+          {
+            headers: {
+              Authorization: `Bearer ${authToken}`,
+            },
+          },
+        );
+        setQrToken(response?.data?.token);
+        notify.success(
+          response?.data?.message || "QR code generated successfully",
+        );
+      } catch (error) {
+        notify.error(error?.response?.data?.message || "Something went wrong");
+      }
+    } else {
+      try {
+        const response = await axios.get(
+          `${VITE_BACKEND_URL}/api/dishes/${dish.id}/qr`,
+          {
+            headers: {
+              Authorization: `Bearer ${authToken}`,
+            },
+          },
+        );
+        setQrToken(response?.data?.token);
+        notify.success(
+          response?.data?.message || "QR code fetched successfully",
+        );
+      } catch (error) {
+        notify.error(error?.response?.data?.message || "Something went wrong");
+      }
+    }
     setQrCodeVisible(true);
   };
 
@@ -70,9 +107,20 @@ function QRCodeCard({ dish, dishName, jsonData, onDelete }) {
       </ul>
       {!qrCodeVisible ? (
         <div>
-          <button className="qr-btn qr-btn-generate" onClick={generateQRCode}>
-            Generate QR Code
-          </button>
+          <div className="edit-delete-div">
+            <button
+              className="qr-btn qr-btn-generate"
+              onClick={() => handleQRCode(false)}
+            >
+              View QR Code
+            </button>
+            <button
+              className="qr-btn qr-btn-generate"
+              onClick={() => handleQRCode(true)}
+            >
+              Generate QR Code
+            </button>
+          </div>
           <div className="edit-delete-div">
             <Link to={`/edit/${dish.id}`} className="qr-edit-link-wrapper">
               <button className="editbtn">Edit</button>
@@ -84,7 +132,7 @@ function QRCodeCard({ dish, dishName, jsonData, onDelete }) {
         </div>
       ) : (
         <div className="qr-code-container">
-          <QRCode id={`qrCode-${dish.id}`} value={jsonData} size={120} />
+          <QRCode id={dish.id} value={qrToken} size={120} />
           <div className="QR-Button-bottom-div">
             <button className="qr-btn qr-btn-download" onClick={downloadQRCode}>
               Download QR

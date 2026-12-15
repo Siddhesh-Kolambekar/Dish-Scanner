@@ -73,7 +73,6 @@ function AllDishes() {
         ) : menuData.length > 0 ? (
           menuData.map((dish) => {
             const { dishName, id, items } = dish;
-            const jsonData = JSON.stringify(dish);
 
             return (
               <div
@@ -83,7 +82,6 @@ function AllDishes() {
                 <QRCodeCard
                   dish={dish}
                   dishName={dishName}
-                  jsonData={jsonData}
                   items={items}
                   onDelete={handleDelete}
                 />

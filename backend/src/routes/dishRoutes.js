@@ -11,6 +11,7 @@ import {
   unshareDish,
   generateDishQR,
   revokeDishQR,
+  getDishQR,
   scanDishQR,
 } from "../controllers/dishController.js";
 
@@ -38,6 +39,8 @@ router.post("/:id/qr", authMiddleware, generateDishQR);
 
 // Revoke a QR code (owner only).
 router.delete("/:id/qr", authMiddleware, revokeDishQR);
+
+router.get("/:id/qr", optionalAuthMiddleware, getDishQR);
 
 // View a dish through QR code (login required).
 router.get("/:id", authMiddleware, getDishById);

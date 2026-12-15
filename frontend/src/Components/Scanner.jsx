@@ -1,15 +1,38 @@
-import  { useContext, useState } from "react";
+import { useContext, useState } from "react";
 import BarcodeScannerComponent from "react-qr-barcode-scanner";
 import { FoodContext } from "../Context/FoodContext";
 import { useNavigate } from "react-router-dom";
 import { useNotification } from "../Context/NotificationContext";
 import "../styles/Scanner.css"; // Import the styles
 
+const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+
 function Scanner() {
   const notify = useNotification();
-  const { updateFoodData } =useContext(FoodContext);
+  const { updateFoodData } = useContext(FoodContext);
   const navigate = useNavigate();
   const [showScanner, setShowScanner] = useState(false);
+  const authToken = localStorage.getItem("authToken");
+
+  const fetchFoodData = async (qrToken) => {
+    try {
+      if (qrToken) {
+        const foodData = await fetch(`${VITE_BACKEND_URL}/api/dishes/scan`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${authToken}`,
+          },
+          body: JSON.stringify({ token: qrToken }),
+        });
+        const foodObject = await foodData.json();
+        updateFoodData(foodObject);
+        navigate("/Calorie");
+      }
+    } catch (error) {
+      notify.error(error?.response?.data?.message || "Something went wrong");
+    }
+  };
 
   return (
     <div className="home-container">
@@ -38,9 +61,7 @@ function Scanner() {
               onUpdate={(err, result) => {
                 if (result) {
                   try {
-                    const foodObject = JSON.parse(result.text); // Parse the QR code data as an 
-                    updateFoodData(foodObject); // Update the context with the parsed data
-                    navigate("/Calorie");
+                    fetchFoodData(result.text); // Fetch food data from the backend using the scanned QR token
                   } catch {
                     notify.error("Invalid QR code data");
                   }
