@@ -15,19 +15,23 @@ function EditDish() {
   ]);
 
   useEffect(() => {
-    try {
-      const response = axios.get(`${VITE_BACKEND_URL}/api/dishes/${id}`, {
-        headers: {
-          Authorization: `Bearer ${authToken}`,
-        },
-      });
-      const data = response.data;
-      setDishName(data.dishName);
-      setItems(data.items);
-      console.log(response?.data?.message);
-    } catch (error) {
-      console.error(error?.response?.data?.message || "Something went wrong");
+    const fetchDishData = async () => {
+      try {
+        const response = await axios.get(`${VITE_BACKEND_URL}/api/dishes/${id}`, {
+          headers: {
+            Authorization: `Bearer ${authToken}`,
+          },
+        });
+        const data = response.data;
+        setDishName(data.dishName);
+        setItems(data.items);
+        console.log(response?.data?.message);
+      } catch (error) {
+        console.error(error?.response?.data?.message || "Something went wrong");
+      }
     }
+
+    fetchDishData();
   }, [id, authToken]);
 
   const handleSubmit = async(e) => {

@@ -14,25 +14,27 @@ function AllDishes() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    try {
-      const response = axios.get(`${VITE_BACKEND_URL}/api/dishes`, {
-        headers: {
-          Authorization: `Bearer ${authToken}`,
-        },
-      });
-      const data = response.data;
-      const dishesArray = data
-        ? Object.keys(data).map((key) => {
-            return { id: key, ...data[key] };
-          })
-        : [];
-      setMenuData(dishesArray);
-      console.log(response?.data?.message);
-    } catch (error) {
-      console.error(error?.response?.data?.message || "Something went wrong");
-    } finally {
-      setIsLoading(false);
+    const fetchMenuData = async () => {
+      try {
+        const response = await axios.get(`${VITE_BACKEND_URL}/api/dishes`, {
+          headers: {
+            Authorization: `Bearer ${authToken}`,
+          },
+        });
+        const data = response.data;
+        const dishesArray = data
+          ? Object.keys(data).map((key) => {
+              return { id: key, ...data[key] };
+            })
+          : [];
+        setMenuData(dishesArray);
+      } catch (error) {
+        console.error(error?.response?.data?.message || "Something went wrong");
+      } finally {
+        setIsLoading(false);
+      }
     }
+    fetchMenuData();
   }, [authToken]);
 
   const handleDelete = (id) => {
