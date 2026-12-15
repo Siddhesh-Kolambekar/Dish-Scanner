@@ -13,3 +13,14 @@ body {
  @tailwind base;
 @tailwind components;
 @tailwind utilities;
+/* Notification toasts */
+@keyframes notification-in {
+  from { opacity: 0; transform: translateX(1.5rem); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes notification-progress {
+  from { width: 100%; }
+  to { width: 0; }
+}
+.notification-enter { animation: notification-in 0.25s ease-out; }
+.notification-progress { animation-name: notification-progress; animation-timing-function: linear; animation-fill-mode: forwards; }

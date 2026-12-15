@@ -2,6 +2,7 @@ import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AdminLoginContext } from "../../Context/AdminLoginContext";
 import axios from "axios";
+import { useNotification } from "../../Context/NotificationContext";
 // import "../styles/Login.css";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
@@ -9,7 +10,7 @@ const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 const AdminLogin = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
+  const notify = useNotification();
    const {AdminLoginUpdater } = useContext(AdminLoginContext);
   const navigate = useNavigate();
 
@@ -41,9 +42,9 @@ const AdminLogin = () => {
       localStorage.setItem("authToken", response?.data?.token);
       AdminLoginUpdater();
       navigate("/all-dishes"); // Redirect after login
-      console.log(response?.data?.message);
+      notify.success(response?.data?.message || "Logged in");
     }catch(error){
-      setErrorMessage(error?.response?.data?.message || "Something went wrong");
+      notify.error(error?.response?.data?.message || "Something went wrong");
     }
   };
 
@@ -66,7 +67,6 @@ const AdminLogin = () => {
           required
         />
         <button type="submit">Login</button>
-        {errorMessage && <p className="error-message">{errorMessage}</p>}
       </form>
     </div>
   );

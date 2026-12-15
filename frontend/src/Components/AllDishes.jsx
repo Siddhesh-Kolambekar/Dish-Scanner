@@ -2,11 +2,13 @@ import { useState, useEffect } from "react";
 import QRCodeCard from "./QRCodeCard.jsx";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { useNotification } from "../Context/NotificationContext";
 // import { AdminLoginContext } from "../Context/AdminLoginContext.jsx";
 
 const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
 function AllDishes() {
+  const notify = useNotification();
   const authToken = localStorage.getItem("authToken");
   // const { AdminLogin, AdminLoginUpdater } = useContext(AdminLoginContext);
   const [menuData, setMenuData] = useState([]);
@@ -29,12 +31,13 @@ function AllDishes() {
           : [];
         setMenuData(dishesArray);
       } catch (error) {
-        console.error(error?.response?.data?.message || "Something went wrong");
+        notify.error(error?.response?.data?.message || "Something went wrong");
       } finally {
         setIsLoading(false);
       }
     }
     fetchMenuData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authToken]);
 
   const handleDelete = (id) => {

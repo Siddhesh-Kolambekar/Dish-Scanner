@@ -2,10 +2,12 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { MoveLeft } from "lucide-react";
 import axios from "axios";
+import { useNotification } from "../Context/NotificationContext";
 
 const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
 function EditDish() {
+  const notify = useNotification();
   const authToken = localStorage.getItem("authToken");
   const { id } = useParams();
   const navigate = useNavigate();
@@ -25,13 +27,13 @@ function EditDish() {
         const data = response.data;
         setDishName(data.dishName);
         setItems(data.items);
-        console.log(response?.data?.message);
       } catch (error) {
-        console.error(error?.response?.data?.message || "Something went wrong");
+        notify.error(error?.response?.data?.message || "Something went wrong");
       }
     }
 
     fetchDishData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, authToken]);
 
   const handleSubmit = async(e) => {
@@ -45,9 +47,9 @@ function EditDish() {
         },
       });
       navigate("/all-dishes");
-      console.log(response?.data?.message);
+      notify.success(response?.data?.message || "Dish updated");
     } catch (error) {
-      console.error(error.response?.data?.message || "Something went wrong");
+      notify.error(error?.response?.data?.message || "Something went wrong");
     }
   };
 

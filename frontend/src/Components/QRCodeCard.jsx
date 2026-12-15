@@ -3,11 +3,13 @@ import { useState } from "react";
 import QRCode from "react-qr-code";
 import { Link } from "react-router-dom";
 import axios from "axios";
+import { useNotification } from "../Context/NotificationContext";
 import "../styles/QRCard.css";
 
 const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
 function QRCodeCard({ dish, dishName, jsonData, onDelete }) {
+  const notify = useNotification();
   const authToken = localStorage.getItem("authToken");
   const [qrCodeVisible, setQrCodeVisible] = useState(false);
 
@@ -47,9 +49,9 @@ function QRCodeCard({ dish, dishName, jsonData, onDelete }) {
         },
       });
       onDelete(dish.id); // Callback to notify parent about deletion
-      console.log(response?.data?.message);
+      notify.success(response?.data?.message || "Dish deleted");
     } catch (error) {
-      console.error(error?.response?.data?.message || "Something went wrong");
+      notify.error(error?.response?.data?.message || "Something went wrong");
     }
   };
 

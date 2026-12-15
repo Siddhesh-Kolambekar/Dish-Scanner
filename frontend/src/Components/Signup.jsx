@@ -1,6 +1,7 @@
 import { useState } from "react";
 import axios from "axios";
 import { Link, useNavigate } from "react-router-dom";
+import { useNotification } from "../Context/NotificationContext";
 
 const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -9,14 +10,14 @@ const SignUp = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
+  const notify = useNotification();
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (password !== confirmPassword) {
-      setErrorMessage("Passwords don't match.");
+      notify.error("Passwords don't match.");
       return;
     }
 
@@ -29,9 +30,9 @@ const SignUp = () => {
         password,
       });
       navigate("/login");
-      console.log(response?.data?.message);
+      notify.success(response?.data?.message || "Account created");
     } catch (error) {
-      setErrorMessage(error?.response?.data?.message || "Something went wrong");
+      notify.error(error?.response?.data?.message || "Something went wrong");
     } finally {
       setIsLoading(false);
     }
@@ -77,10 +78,6 @@ const SignUp = () => {
             onChange={(e) => setConfirmPassword(e.target.value)}
             required
           />
-          {errorMessage && (
-            <p className="text-red-500 text-sm">{errorMessage}</p>
-          )}
-
           <button
             type="submit"
             disabled={isLoading}

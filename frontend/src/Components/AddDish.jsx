@@ -2,10 +2,12 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MoveLeft } from "lucide-react";
 import axios from "axios";
+import { useNotification } from "../Context/NotificationContext";
 
 const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
 function AddDish() {
+  const notify = useNotification();
   const authToken = localStorage.getItem("authToken");
   const [dishName, setDishName] = useState("");
   const navigate = useNavigate();
@@ -24,9 +26,9 @@ function AddDish() {
         },
       });
       navigate("/all-dishes");
-      console.log(response?.data?.message);
+      notify.success(response?.data?.message || "Dish added");
     } catch (error) {
-      console.error(error?.response?.data?.message || "Something went wrong");
+      notify.error(error?.response?.data?.message || "Something went wrong");
     }
   };
 

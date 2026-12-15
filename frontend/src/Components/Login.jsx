@@ -1,13 +1,14 @@
 import { useState } from "react";
 import axios from "axios";
 import { useNavigate, Link } from "react-router-dom";
+import { useNotification } from "../Context/NotificationContext";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
 const Login = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errorMessage, setErrorMessage] = useState("");
+  const notify = useNotification();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -19,9 +20,9 @@ const Login = () => {
       });
       localStorage.setItem("authToken", response?.data?.token);
       navigate("/Scanner");
-      console.log(response?.data?.message);
+      notify.success(response?.data?.message || "Logged in");
     } catch (error) {
-      setErrorMessage(error?.response?.data?.message || "Something went wrong");
+      notify.error(error?.response?.data?.message || "Something went wrong");
     }
   };
 
@@ -49,10 +50,6 @@ const Login = () => {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
-          {errorMessage && (
-            <p className="text-red-500 text-sm">{errorMessage}</p>
-          )}
-
           <button
             type="submit"
             className="w-full bg-blue-500 text-white font-semibold py-2 rounded-lg shadow-md hover:bg-blue-600 transition duration-300"
