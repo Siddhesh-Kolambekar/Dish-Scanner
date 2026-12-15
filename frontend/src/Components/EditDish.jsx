@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { MoveLeft } from "lucide-react";
+import axios from "axios";
 
 const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -14,48 +15,36 @@ function EditDish() {
   ]);
 
   useEffect(() => {
-    fetch(`${VITE_BACKEND_URL}/api/dishes/${id}`, {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${authToken}`,
-      },
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Backend returned HTTP ${response.status}`);
-        }
-        return response.json();
-      })
-      .then((data) => {
-        setDishName(data.dishName);
-        setItems(data.items);
-      })
-      .catch((error) => {
-        console.error("Error fetching dish:", error);
+    try {
+      const response = axios.get(`${VITE_BACKEND_URL}/api/dishes/${id}`, {
+        headers: {
+          Authorization: `Bearer ${authToken}`,
+        },
       });
+      const data = response.data;
+      setDishName(data.dishName);
+      setItems(data.items);
+      console.log(response?.data?.message);
+    } catch (error) {
+      console.error(error?.response?.data?.message || "Something went wrong");
+    }
   }, [id, authToken]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async(e) => {
     e.preventDefault();
-    const updatedDish = { dishName, items };
-
-    fetch(`${VITE_BACKEND_URL}/api/dishes/${id}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${authToken}`,
-      },
-      body: JSON.stringify(updatedDish),
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Backend returned HTTP ${response.status}`);
-        }
-        navigate("/all-dishes");
-      })
-      .catch((error) => {
-        console.error("Error updating dish:", error);
+    try {
+      const updatedDish = { dishName, items };
+      const response = await axios.put(`${VITE_BACKEND_URL}/api/dishes/${id}`, updatedDish, {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${authToken}`,
+        },
       });
+      navigate("/all-dishes");
+      console.log(response?.data?.message);
+    } catch (error) {
+      console.error(error.response?.data?.message || "Something went wrong");
+    }
   };
 
   const handleItemChange = (index, e) => {

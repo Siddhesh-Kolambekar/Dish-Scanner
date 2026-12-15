@@ -10,9 +10,9 @@ import Scanner from "./Components/Scanner";
 import Login from "./Components/Login";
 import SignUp from "./Components/Signup";
 import Home from "./Components/Home";
-import AdminLogin from "./Components/Admin/AdminLogin";
-import { NotAdmin } from "./Components/Route/NotAdmin";
-import ProtectedRoutes from "./Components/Route/ProtectedRoutes";
+// import AdminLogin from "./Components/Admin/AdminLogin";
+// import { NotAdmin } from "./Components/Route/NotAdmin";
+// import ProtectedRoutes from "./Components/Route/ProtectedRoutes";
 import Calorie from "./Components/Calorie";
 import Team from "./Components/Team";
 import About from "./Components/About";
@@ -34,14 +34,14 @@ function App() {
         <Route path="/Login" element={<Login />} />
         <Route path="/Signup" element={<SignUp />} />
 
-        <Route element={<ProtectedRoutes />}>
+        {/* <Route element={<ProtectedRoutes />}> */}
           <Route path="/all-dishes" element={<AllDishes />} />
           <Route path="/add-dish" element={<AddDish />} />
           <Route path="/edit/:id" element={<EditDish />} />
-        </Route>
+        {/* </Route> */}
 
-        <Route path="/notAdmin" element={<NotAdmin />} />
-        <Route path="/AdminLogin" element={<AdminLogin />} />
+        {/* <Route path="/notAdmin" element={<NotAdmin />} />
+        <Route path="/AdminLogin" element={<AdminLogin />} /> */}
 
         <Route path="*" element={<NotFound />} />
       </Routes>

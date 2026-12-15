@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { MoveLeft } from "lucide-react";
+import axios from "axios";
 
 const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
@@ -12,27 +13,21 @@ function AddDish() {
     { name: "", quantity: "", calories: 0 },
   ]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async(e) => {
     e.preventDefault();
-    const newDish = { dishName, items };
-
-    fetch(`${VITE_BACKEND_URL}/api/dishes`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${authToken}`,
-      },
-      body: JSON.stringify(newDish),
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Backend returned HTTP ${response.status}`);
-        }
-        navigate("/all-dishes");
-      })
-      .catch((error) => {
-        console.error("Error adding dish:", error);
+    try {
+      const newDish = { dishName, items };
+      const response = await axios.post(`${VITE_BACKEND_URL}/api/dishes`, newDish, {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${authToken}`,
+        },
       });
+      navigate("/all-dishes");
+      console.log(response?.data?.message);
+    } catch (error) {
+      console.error(error?.response?.data?.message || "Something went wrong");
+    }
   };
 
   const handleItemChange = (index, e) => {

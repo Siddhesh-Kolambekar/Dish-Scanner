@@ -9,10 +9,12 @@ import {
   Shield,
   Clock,
 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const About = () => {
   const [activeTab, setActiveTab] = useState("features");
   const [expandedFaq, setExpandedFaq] = useState(null);
+  const navigate = useNavigate();
 
   const faqItems = [
     {
@@ -279,8 +281,8 @@ const About = () => {
             Join thousands of users who are already tracking their nutrition
             smarter.
           </p>
-          <button className="bg-white text-blue-600 px-8 py-3 rounded-lg font-medium hover:bg-blue-50 transition-colors duration-300">
-            Download Now
+          <button className="bg-white text-blue-600 px-8 py-3 rounded-lg font-medium hover:bg-blue-50 transition-colors duration-300" onClick={() => navigate("/Signup")}>
+            Register Now
           </button>
         </div>
       </div>

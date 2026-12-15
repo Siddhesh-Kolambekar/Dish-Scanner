@@ -38,11 +38,12 @@ const AdminLogin = () => {
         email,
         password,
       });
-      localStorage.setItem("authToken", response.data.token);
+      localStorage.setItem("authToken", response?.data?.token);
       AdminLoginUpdater();
       navigate("/all-dishes"); // Redirect after login
-    }catch{
-      setErrorMessage("Invalid email or password.")
+      console.log(response?.data?.message);
+    }catch(error){
+      setErrorMessage(error?.response?.data?.message || "Something went wrong");
     }
   };
 

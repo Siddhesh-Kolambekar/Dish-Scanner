@@ -2,6 +2,7 @@
 import { useState } from "react";
 import QRCode from "react-qr-code";
 import { Link } from "react-router-dom";
+import axios from "axios";
 import "../styles/QRCard.css";
 
 const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
@@ -38,23 +39,18 @@ function QRCodeCard({ dish, dishName, jsonData, onDelete }) {
     URL.revokeObjectURL(url);
   };
 
-  const deleteDish = () => {
-    fetch(`${VITE_BACKEND_URL}/api/dishes/${dish.id}`, {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${authToken}`,
-      },
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Firebase returned HTTP ${response.status}`);
-        }
-        onDelete(dish.id); // Callback to notify parent about deletion
-      })
-      .catch((error) => {
-        console.error("Error deleting the dish:", error);
+  const deleteDish = async() => {
+    try {
+      const response = await axios.delete(`${VITE_BACKEND_URL}/api/dishes/${dish.id}`, {
+        headers: {
+          Authorization: `Bearer ${authToken}`,
+        },
       });
+      onDelete(dish.id); // Callback to notify parent about deletion
+      console.log(response?.data?.message);
+    } catch (error) {
+      console.error(error?.response?.data?.message || "Something went wrong");
+    }
   };
 
   return (

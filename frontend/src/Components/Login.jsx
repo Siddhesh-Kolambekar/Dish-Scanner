@@ -12,16 +12,16 @@ const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     try {
       const response = await axios.post(`${BACKEND_URL}/api/login`, {
         email,
         password,
       });
-      localStorage.setItem("authToken", response.data.token);
+      localStorage.setItem("authToken", response?.data?.token);
       navigate("/Scanner");
-    } catch {
-      setErrorMessage("Invalid email or password.");
+      console.log(response?.data?.message);
+    } catch (error) {
+      setErrorMessage(error?.response?.data?.message || "Something went wrong");
     }
   };
 

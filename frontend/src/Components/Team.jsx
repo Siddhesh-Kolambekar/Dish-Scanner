@@ -1,12 +1,12 @@
-import  { useState } from "react";
+// import  { useState } from "react";
 import Bikash from "../assets/Bikash.jpg";
 import Akash from "../assets/Akash.jpg";
 import Himanshu from "../assets/Himanshu.jpg";
 import Siddhesh from "../assets/Siddhesh.jpg";
-import { Link } from "react-router-dom";
+// import { Link } from "react-router-dom";
 const Team = () => {
   // Initialize state
-  const [isAdminVisible, setIsAdminVisible] = useState(false);
+  // const [isAdminVisible, setIsAdminVisible] = useState(false);
 
   const teamMembers = [
     {
@@ -30,26 +30,26 @@ const Team = () => {
       image: Akash,
     },
   ];
-  const handleHeaderHover = () => {
-    setIsAdminVisible(true);
-  };
+  // const handleHeaderHover = () => {
+  //   setIsAdminVisible(true);
+  // };
 
   return (
     <div className="mt-1 bg-gradient-to-r from-orange-100 via-white to-blue-100 py-16">
       <div className="relative flex justify-center items-center mb-12">
         {/* Admin Button */}
-        {isAdminVisible && (
+        {/* {isAdminVisible && (
           <Link to="/all-dishes">
             <button className="fixed top-20 right-2 bg-blue-500 text-white px-4 py-2 rounded-lg z-50">
               Admin
             </button>
           </Link>
-        )}
+        )} */}
 
         {/* Heading Section */}
         <div
-          className="flex items-center cursor-pointer"
-          onMouseEnter={handleHeaderHover}
+          className="flex items-center"
+          // onMouseEnter={handleHeaderHover}
         >
           <div className="absolute w-24 h-1 bg-gradient-to-r from-blue-500 to-transparent left-1/2 -translate-x-32 top-1/2"></div>
           <h1 className="text-4xl font-extrabold text-center text-gray-800 px-8">

@@ -46,7 +46,7 @@ const Home = () => {
                     alt="QR Code verification illustration"
                     className="w-full h-auto rounded-full"
                   />
-                  <div className="absolute -left-2 md:-left-4 bottom-0">
+                  {/* <div className="absolute -left-2 md:-left-4 bottom-0">
                     <div className="bg-blue-600 text-white p-1.5 md:p-2 rounded-full">
                       <svg
                         className="w-4 h-4 md:w-6 md:h-6"
@@ -62,7 +62,7 @@ const Home = () => {
                         />
                       </svg>
                     </div>
-                  </div>
+                  </div> */}
                 </div>
               </div>
             </div>

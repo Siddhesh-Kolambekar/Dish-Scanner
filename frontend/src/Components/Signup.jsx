@@ -23,16 +23,15 @@ const SignUp = () => {
     setIsLoading(true);
 
     try {
-      await axios.post(`${VITE_BACKEND_URL}/api/register`, {
+      const response = await axios.post(`${VITE_BACKEND_URL}/api/register`, {
         name,
         email,
         password,
       });
-
-      setErrorMessage("");
       navigate("/login");
+      console.log(response?.data?.message);
     } catch (error) {
-      setErrorMessage("An error occurred. Please try again later.", error);
+      setErrorMessage(error?.response?.data?.message || "Something went wrong");
     } finally {
       setIsLoading(false);
     }
