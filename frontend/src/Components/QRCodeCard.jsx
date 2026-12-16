@@ -8,13 +8,13 @@ import "../styles/QRCard.css";
 
 const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
-function QRCodeCard({ dish, dishName, onDelete }) {
+function QRCodeCard({ dish, dishName, notifyChanges }) {
   const notify = useNotification();
   const authToken = localStorage.getItem("authToken");
   const [qrCodeVisible, setQrCodeVisible] = useState(false);
   const [qrToken, setQrToken] = useState(null);
 
-  const handleQRCode = async(shouldGenerateQR=false) => {
+  const handleQRCode = async (shouldGenerateQR = false) => {
     if (shouldGenerateQR === true) {
       try {
         const response = await axios.post(
@@ -78,23 +78,45 @@ function QRCodeCard({ dish, dishName, onDelete }) {
     URL.revokeObjectURL(url);
   };
 
-  const deleteDish = async() => {
+  const deleteDish = async () => {
     try {
-      const response = await axios.delete(`${VITE_BACKEND_URL}/api/dishes/${dish.id}`, {
-        headers: {
-          Authorization: `Bearer ${authToken}`,
+      const response = await axios.delete(
+        `${VITE_BACKEND_URL}/api/dishes/${dish.id}`,
+        {
+          headers: {
+            Authorization: `Bearer ${authToken}`,
+          },
         },
-      });
-      onDelete(dish.id); // Callback to notify parent about deletion
+      );
+      notifyChanges(dish.id); // Callback to notify parent about deletion
       notify.success(response?.data?.message || "Dish deleted");
     } catch (error) {
       notify.error(error?.response?.data?.message || "Something went wrong");
     }
   };
 
+  const handleVisibility = async () => {
+    try {
+      const response = await axios.put(`${VITE_BACKEND_URL}/api/dishes/${dish.id}`, {isPublic: !dish.isPublic}, {
+        headers: {
+          Authorization: `Bearer ${authToken}`,
+        },
+      });
+      notifyChanges(dish.id);
+      notify.success(response?.data?.message || "Dish visibility updated");
+    } catch (error) {
+      notify.error(error?.response?.data?.message || "Something went wrong");
+    }
+  }
+
   return (
     <div className="qr-card-wrapper">
-      <h2 className="qr-card-title">{dishName}</h2>
+      <div className="flex justify-between items-center">
+        <h2 className="qr-card-title">{dishName}</h2>
+        <button className="mb-4" onClick={handleVisibility}>
+          {dish.isPublic ? "Make Private" : "Make Public"}
+        </button>
+      </div>
       <ul className="qr-item-list">
         {itemsList.map((item, index) => (
           <li className="qr-item" key={index}>

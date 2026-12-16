@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { MoveLeft } from "lucide-react";
 import axios from "axios";
 import { useNotification } from "../Context/NotificationContext";
@@ -11,6 +12,8 @@ function AddDish() {
   const authToken = localStorage.getItem("authToken");
   const [dishName, setDishName] = useState("");
   const navigate = useNavigate();
+  const location = useLocation();
+  const isPublic = location.state?.isPublic ?? false;
   const [items, setItems] = useState([
     { name: "", quantity: "", calories: 0 },
   ]);
@@ -18,14 +21,18 @@ function AddDish() {
   const handleSubmit = async(e) => {
     e.preventDefault();
     try {
-      const newDish = { dishName, items };
+      const newDish = { dishName, items, isPublic };
       const response = await axios.post(`${VITE_BACKEND_URL}/api/dishes`, newDish, {
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${authToken}`,
         },
       });
-      navigate("/all-dishes");
+      navigate("/all-dishes", {
+        state: {
+          isPublic,
+        },
+      });
 
       await axios.post(
         `${VITE_BACKEND_URL}/api/dishes/${response.data.dish.id}/qr`,
@@ -58,7 +65,13 @@ function AddDish() {
     <div className=" min-h-screen flex flex-col items-center justify-center bg-gray-100 p-6">
       <div className="w-full max-w-2xl bg-white shadow-lg rounded-lg p-6">
         <button
-          onClick={() => navigate("/all-dishes")}
+          onClick={() =>
+            navigate("/all-dishes", {
+              state: {
+                isPublic,
+              },
+            })
+          }
           className="text-gray-500 hover:text-gray-700 flex items-center mb-4"
         >
           <MoveLeft className="w-6 h-6 mr-2" /> Back

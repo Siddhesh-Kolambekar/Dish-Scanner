@@ -3,6 +3,8 @@ import express from "express";
 import {
   createDish,
   getPublicDishes,
+  getPrivateDishes,
+  getSharedDishes,
   getDishes,
   getDishById,
   updateDish,
@@ -24,6 +26,12 @@ const router = express.Router();
 
 // Public page: list dishes marked as public.
 router.get("/public", getPublicDishes);
+
+// Private dishes owned by the logged-in user.
+router.get("/private", authMiddleware, getPrivateDishes);
+
+// Dishes shared with the logged-in user.
+router.get("/shared", authMiddleware, getSharedDishes);
 
 // Authenticated user's accessible dishes.
 router.get("/", authMiddleware, getDishes);

@@ -422,6 +422,78 @@ export const getPublicDishes = async (req, res) => {
   }
 };
 
+// Get private dishes owned by the logged-in user.
+export const getPrivateDishes = async (req, res) => {
+  try {
+    const userId = req.user.userId;
+
+    const snapshot = await dishesRef
+      .orderByChild("ownerId")
+      .equalTo(userId)
+      .once("value");
+
+    const data = snapshot.val() || {};
+
+    const dishes = Object.entries(data)
+      .filter(([, dish]) => dish.isPublic === false)
+      .map(([id, dish]) => formatDish(id, dish));
+
+    return res.status(200).json(dishes);
+  } catch (error) {
+    console.error("Get private dishes error:", error);
+
+    return res.status(500).json({
+      message: "Failed to fetch private dishes",
+    });
+  }
+};
+
+// Get dishes shared with the logged-in user.
+export const getSharedDishes = async (req, res) => {
+  try {
+    const userId = req.user.userId;
+
+    // Fetch shared dish references.
+    const sharedSnapshot = await userSharedDishesRef
+      .child(userId)
+      .once("value");
+
+    const sharedDishIds = Object.entries(sharedSnapshot.val() || {})
+      .filter(([, isShared]) => isShared === true)
+      .map(([dishId]) => dishId);
+
+    // Fetch shared dishes.
+    const sharedDishSnapshots = await Promise.all(
+      sharedDishIds.map((dishId) =>
+        dishesRef.child(dishId).once("value"),
+      ),
+    );
+
+    const dishes = sharedDishSnapshots
+      .filter((snapshot) => snapshot.exists())
+      .map((snapshot) => {
+        const dish = snapshot.val();
+        const id = snapshot.key;
+
+        // Verify actual sharing permission.
+        const isShared =
+          Array.isArray(dish.sharedWith) &&
+          dish.sharedWith.includes(userId);
+
+        return isShared ? formatDish(id, dish) : null;
+      })
+      .filter(Boolean);
+
+    return res.status(200).json(dishes);
+  } catch (error) {
+    console.error("Get shared dishes error:", error);
+
+    return res.status(500).json({
+      message: "Failed to fetch shared dishes",
+    });
+  }
+};
+
 // Get dishes accessible to the logged-in user.
 export const getDishes = async (req, res) => {
   try {
