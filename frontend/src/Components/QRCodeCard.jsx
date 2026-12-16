@@ -9,7 +9,14 @@ import "../styles/QRCard.css";
 
 const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
-function QRCodeCard({ dish, dishName, notifyChanges, canShare = true }) {
+function QRCodeCard({
+  dish,
+  dishName,
+  notifyChanges,
+  canShare = true,
+  isEditDeleteVisible = true,
+  isShareUnshareVisible = true,
+}) {
   const notify = useNotification();
   const authToken = localStorage.getItem("authToken");
   const [qrCodeVisible, setQrCodeVisible] = useState(false);
@@ -68,20 +75,43 @@ function QRCodeCard({ dish, dishName, notifyChanges, canShare = true }) {
     sublabel: u.name ? u.email : undefined,
   }));
 
-  const handleShare = async () => {
-    setIsSharing(true);
-    try {
-      const response = await axios.post(
-        `${VITE_BACKEND_URL}/api/dishes/${dish.id}/share`,
-        { userIds: sharedWith },
-        { headers: { Authorization: `Bearer ${authToken}` } },
-      );
-      notifyChanges(dish.id);
-      notify.success(response?.data?.message || "Sharing updated");
-    } catch (error) {
-      notify.error(error?.response?.data?.message || "Something went wrong");
-    } finally {
-      setIsSharing(false);
+  const handleShareUnshare = async (isSharing = true) => {
+    if (isSharing) {
+      setIsSharing(true);
+      try {
+        const response = await axios.post(
+          `${VITE_BACKEND_URL}/api/dishes/${dish.id}/share`,
+          { userIds: sharedWith },
+          { headers: { Authorization: `Bearer ${authToken}` } },
+        );
+        notifyChanges(dish.id);
+        notify.success(response?.data?.message || "Sharing updated");
+      } catch (error) {
+        notify.error(error?.response?.data?.message || "Something went wrong");
+      } finally {
+        setIsSharing(false);
+      }
+    } else {
+      setIsSharing(true);
+      try {
+        const response = await axios.delete(
+          `${VITE_BACKEND_URL}/api/dishes/${dish.id}/share`,
+          {
+            data: {
+              userIds: sharedWith,
+            },
+            headers: {
+              Authorization: `Bearer ${authToken}`,
+            },
+          },
+        );
+        notifyChanges(dish.id);
+        notify.success(response?.data?.message || "Unsharing updated");
+      } catch (error) {
+        notify.error(error?.response?.data?.message || "Something went wrong");
+      } finally {
+        setIsSharing(false);
+      }
     }
   };
 
@@ -168,17 +198,21 @@ function QRCodeCard({ dish, dishName, notifyChanges, canShare = true }) {
 
   const handleVisibility = async () => {
     try {
-      const response = await axios.put(`${VITE_BACKEND_URL}/api/dishes/${dish.id}`, {isPublic: !dish.isPublic}, {
-        headers: {
-          Authorization: `Bearer ${authToken}`,
+      const response = await axios.put(
+        `${VITE_BACKEND_URL}/api/dishes/${dish.id}`,
+        { isPublic: !dish.isPublic },
+        {
+          headers: {
+            Authorization: `Bearer ${authToken}`,
+          },
         },
-      });
+      );
       notifyChanges(dish.id);
       notify.success(response?.data?.message || "Dish visibility updated");
     } catch (error) {
       notify.error(error?.response?.data?.message || "Something went wrong");
     }
-  }
+  };
 
   return (
     <div className="qr-card-wrapper">
@@ -214,37 +248,62 @@ function QRCodeCard({ dish, dishName, notifyChanges, canShare = true }) {
               Generate QR Code
             </button>
           </div>
-          {canShare && (
-          <div className="my-2">
-            <MultiSelectDropdown
-              options={userOptions}
-              knownOptions={sharedUserOptions}
-              value={sharedWith}
-              onChange={setSharedWith}
-              onSearch={searchUsers}
-              hint="Type an email or username to search"
-              loading={usersLoading}
-              placeholder="Share with users..."
-              searchPlaceholder="Search users..."
-              emptyText="No users found"
-            />
-            <button
-              className="qr-btn qr-btn-generate disabled:opacity-60"
-              onClick={handleShare}
-              disabled={isSharing}
-            >
-              {isSharing ? "Sharing..." : "Share"}
-            </button>
-          </div>
+          {isShareUnshareVisible &&
+            (canShare ? (
+              <div className="my-2">
+                <MultiSelectDropdown
+                  options={userOptions}
+                  knownOptions={sharedUserOptions}
+                  value={sharedWith}
+                  onChange={setSharedWith}
+                  onSearch={searchUsers}
+                  hint="Type an email or username to search"
+                  loading={usersLoading}
+                  placeholder="Share with users..."
+                  searchPlaceholder="Search users..."
+                  emptyText="No users found"
+                />
+                <button
+                  className="qr-btn qr-btn-generate disabled:opacity-60"
+                  onClick={handleShareUnshare}
+                  disabled={isSharing}
+                >
+                  {isSharing ? "Sharing..." : "Share"}
+                </button>
+              </div>
+            ) : (
+              <div className="my-2">
+                <MultiSelectDropdown
+                  options={userOptions}
+                  knownOptions={sharedUserOptions}
+                  value={sharedWith}
+                  onChange={setSharedWith}
+                  onSearch={searchUsers}
+                  hint="Type an email or username to search"
+                  loading={usersLoading}
+                  placeholder="Unshare with users..."
+                  searchPlaceholder="Search users..."
+                  emptyText="No users found"
+                />
+                <button
+                  className="qr-btn qr-btn-generate disabled:opacity-60"
+                  onClick={() => handleShareUnshare(false)}
+                  disabled={isSharing}
+                >
+                  {isSharing ? "Unsharing..." : "Unshare"}
+                </button>
+              </div>
+            ))}
+          {isEditDeleteVisible && (
+            <div className="edit-delete-div">
+              <Link to={`/edit/${dish.id}`} className="qr-edit-link-wrapper">
+                <button className="editbtn">Edit</button>
+              </Link>
+              <button className="deletebtn" onClick={deleteDish}>
+                Delete
+              </button>
+            </div>
           )}
-          <div className="edit-delete-div">
-            <Link to={`/edit/${dish.id}`} className="qr-edit-link-wrapper">
-              <button className="editbtn">Edit</button>
-            </Link>
-            <button className="deletebtn" onClick={deleteDish}>
-              Delete
-            </button>
-          </div>
         </div>
       ) : (
         <div className="qr-code-container">

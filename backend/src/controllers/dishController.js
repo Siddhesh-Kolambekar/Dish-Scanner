@@ -43,6 +43,47 @@ const formatDish = (id, dish) => {
   };
 };
 
+const enrichSharedWith = async (dishes) => {
+  const allUserIds = [
+    ...new Set(
+      dishes.flatMap((dish) =>
+        Array.isArray(dish.sharedWith) ? dish.sharedWith : [],
+      ),
+    ),
+  ];
+
+  if (allUserIds.length === 0) {
+    return dishes.map((dish) => ({
+      ...dish,
+      sharedWith: [],
+    }));
+  }
+
+  const users = await User.find({
+    _id: { $in: allUserIds },
+  })
+    .select("_id name email")
+    .lean();
+
+  const usersMap = new Map(
+    users.map((user) => [
+      user._id.toString(),
+      {
+        id: user._id.toString(),
+        name: user.name,
+        email: user.email,
+      },
+    ]),
+  );
+
+  return dishes.map((dish) => ({
+    ...dish,
+    sharedWith: (dish.sharedWith || [])
+      .map((userId) => usersMap.get(userId.toString()))
+      .filter(Boolean),
+  }));
+};
+
 // Create a dish.
 export const createDish = async (req, res) => {
   try {
@@ -433,7 +474,9 @@ export const getPrivateDishes = async (req, res) => {
       .filter(([, dish]) => dish.isPublic === false)
       .map(([id, dish]) => formatDish(id, dish));
 
-    return res.status(200).json(dishes);
+    const enrichedDishes = await enrichSharedWith(dishes);
+
+    return res.status(200).json(enrichedDishes);
   } catch (error) {
     console.error("Get private dishes error:", error);
 
@@ -476,7 +519,9 @@ export const getSharedDishes = async (req, res) => {
       })
       .filter(Boolean);
 
-    return res.status(200).json(dishes);
+    const enrichedDishes = await enrichSharedWith(dishes);
+
+    return res.status(200).json(enrichedDishes);
   } catch (error) {
     console.error("Get shared dishes error:", error);
 
@@ -1054,10 +1099,13 @@ export const shareDish = async (req, res) => {
   }
 };
 
-// Revoke a user's access (owner only).
+// Revoke access for one or multiple users (owner only).
 export const unshareDish = async (req, res) => {
   try {
     const { id, userId } = req.params;
+
+    // Support both the new array and the legacy single-user route.
+    const requestedUserIds = req.body?.userIds ?? (userId ? [userId] : null);
 
     if (!isValidDishId(id)) {
       return res.status(404).json({
@@ -1065,19 +1113,55 @@ export const unshareDish = async (req, res) => {
       });
     }
 
-    if (!mongoose.isValidObjectId(userId)) {
+    if (
+      !Array.isArray(requestedUserIds) ||
+      requestedUserIds.length === 0 ||
+      requestedUserIds.length > 50
+    ) {
       return res.status(400).json({
-        message: "Invalid user ID",
+        message: "Provide between 1 and 50 user IDs",
       });
     }
 
+    if (
+      !requestedUserIds.every(
+        (id) => typeof id === "string" && mongoose.isValidObjectId(id),
+      )
+    ) {
+      return res.status(400).json({
+        message: "One or more user IDs are invalid",
+      });
+    }
+
+    // Normalize and remove duplicate IDs.
+    const recipientIds = [
+      ...new Set(requestedUserIds.map((id) => id.toLowerCase())),
+    ];
+
     const dishRef = dishesRef.child(id);
+    const initialSnapshot = await dishRef.once("value");
+
+    if (!initialSnapshot.exists()) {
+      return res.status(404).json({
+        message: "Dish not found",
+      });
+    }
+
+    if (initialSnapshot.val().ownerId !== req.user.userId) {
+      return res.status(403).json({
+        message: "Only the dish owner can manage sharing",
+      });
+    }
 
     let ownerChanged = false;
-    let userWasShared = false;
 
+    // Atomically remove recipients from the dish.
     const result = await dishRef.transaction((dish) => {
-      if (dish === null) return dish;
+      ownerChanged = false;
+
+      if (dish === null) {
+        return dish;
+      }
 
       if (dish.ownerId !== req.user.userId) {
         ownerChanged = true;
@@ -1086,17 +1170,13 @@ export const unshareDish = async (req, res) => {
 
       const sharedWith = Array.isArray(dish.sharedWith) ? dish.sharedWith : [];
 
-      userWasShared = sharedWith.some(
-        (sharedUserId) => sharedUserId.toLowerCase() === userId.toLowerCase(),
+      const updatedSharedWith = sharedWith.filter(
+        (sharedUserId) => !recipientIds.includes(sharedUserId.toLowerCase()),
       );
-
-      if (!userWasShared) return;
 
       return {
         ...dish,
-        sharedWith: sharedWith.filter(
-          (sharedUserId) => sharedUserId.toLowerCase() !== userId.toLowerCase(),
-        ),
+        sharedWith: updatedSharedWith,
       };
     });
 
@@ -1108,14 +1188,41 @@ export const unshareDish = async (req, res) => {
 
     if (!result.committed) {
       return res.status(404).json({
-        message: "User does not have access to this dish",
+        message: "Dish could not be updated",
       });
     }
 
-    await userSharedDishesRef.child(userId).child(id).remove();
+    // Determine which users actually lost access.
+    const updatedDish = result.snapshot.val();
+
+    const originallySharedWith = new Set(
+      (initialSnapshot.val().sharedWith || []).map((id) => id.toLowerCase()),
+    );
+
+    const remainingIds = new Set(
+      (updatedDish.sharedWith || []).map((id) => id.toLowerCase()),
+    );
+
+    const revokedUserIds = recipientIds.filter(
+      (id) => originallySharedWith.has(id) && !remainingIds.has(id),
+    );
+
+    // Remove sharing indexes for revoked recipients.
+    const updates = {};
+
+    revokedUserIds.forEach((recipientId) => {
+      updates[`UserSharedDishes/${recipientId}/${id}`] = null;
+    });
+
+    if (Object.keys(updates).length > 0) {
+      await firebaseDB.ref().update(updates);
+    }
 
     return res.status(200).json({
       message: "Dish access revoked successfully",
+      revokedCount: revokedUserIds.length,
+      notSharedCount: recipientIds.length - revokedUserIds.length,
+      revokedUserIds,
     });
   } catch (error) {
     console.error("Unshare dish error:", error);

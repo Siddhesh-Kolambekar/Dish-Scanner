@@ -70,7 +70,10 @@ router.delete("/:id", authMiddleware, deleteDish);
 // Share a dish with a registered user.
 router.post("/:id/share", authMiddleware, shareDish);
 
-// Revoke a user's access.
+// Revoke access for multiple users.
+router.delete("/:id/share", authMiddleware, unshareDish);
+
+// Revoke access for one user (backward compatibility).
 router.delete("/:id/share/:userId", authMiddleware, unshareDish);
 
 export default router;

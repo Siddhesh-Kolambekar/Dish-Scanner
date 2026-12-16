@@ -231,7 +231,8 @@ function AllDishes() {
                         dish={dish}
                         dishName={dish.dishName}
                         items={dish.items}
-                        canShare={false}
+                        isShareUnshareVisible={false}
+                        isEditDeleteVisible={false}
                         notifyChanges={handleNotifications}
                       />
                     </div>
@@ -258,6 +259,7 @@ function AllDishes() {
                         dish={dish}
                         dishName={dish.dishName}
                         items={dish.items}
+                        canShare={false}
                         notifyChanges={handleNotifications}
                       />
                     </div>
