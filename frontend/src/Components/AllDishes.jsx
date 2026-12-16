@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import QRCodeCard from "./QRCodeCard.jsx";
 import { useNavigate } from "react-router-dom";
 import { useLocation } from "react-router-dom";
@@ -22,11 +22,12 @@ function AllDishes() {
   );
   const [publicMenuData, setPublicMenuData] = useState([]);
   const [privateMenuData, setPrivateMenuData] = useState([]);
-  const [sharedMenuData, setSharedMenuData] = useState([]);
+  const [sharedByMeMenuData, setSharedByMeMenuData] = useState([]);
+  const [sharedByOthersMenuData, setSharedByOthersMenuData] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
 
-  const fetchMenuData = async (menuType = "Public") => {
+  const fetchMenuData = useCallback(async (menuType = "Public") => {
     try {
       setIsLoading(true);
       const config = {
@@ -53,22 +54,28 @@ function AllDishes() {
         setPrivateMenuData(formatDishes(privateResponse.data));
       } else if (menuType === "Shared" && authToken) {
         // Fetch shared dishes
-        const sharedResponse = await axios.get(
+        const sharedByMeResponse = await axios.get(
+          `${VITE_BACKEND_URL}/api/dishes/shared-by-me`,
+          config,
+        );
+        setSharedByMeMenuData(formatDishes(sharedByMeResponse.data));
+
+        const sharedByOthersResponse = await axios.get(
           `${VITE_BACKEND_URL}/api/dishes/shared`,
           config,
         );
-        setSharedMenuData(formatDishes(sharedResponse.data));
+        setSharedByOthersMenuData(formatDishes(sharedByOthersResponse.data));
       }
     } catch (error) {
       notify.error(error?.response?.data?.message || "Something went wrong");
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [authToken, notify]);
 
   useEffect(() => {
     fetchMenuData(activeLink);
-  }, [authToken, notify, activeLink]);
+  }, [fetchMenuData, activeLink]);
 
   const handleNotifications = async () => {
     await fetchMenuData(activeLink); // Refresh the menu data after deletion
@@ -208,39 +215,61 @@ function AllDishes() {
             </div>
           )
         ) : activeLink === "Shared" ? (
-          sharedMenuData.length > 0 ? (
-            sharedMenuData.map((dish) => {
-              const { dishName, id, items } = dish;
-
-              return (
-                <div
-                  className="bg-white rounded-lg shadow-lg p-4 transform hover:scale-105 transition duration-300"
-                  key={id}
-                >
-                  <QRCodeCard
-                    dish={dish}
-                    dishName={dishName}
-                    items={items}
-                    notifyChanges={handleNotifications}
-                  />
+          <>
+            <section className="col-span-full">
+              <h2 className="text-xl font-semibold text-gray-800 mb-4">
+                Dishes Shared By Others
+              </h2>
+              {sharedByOthersMenuData.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                  {sharedByOthersMenuData.map((dish) => (
+                    <div
+                      className="bg-white rounded-lg shadow-lg p-4 transform hover:scale-105 transition duration-300"
+                      key={dish.id}
+                    >
+                      <QRCodeCard
+                        dish={dish}
+                        dishName={dish.dishName}
+                        items={dish.items}
+                        canShare={false}
+                        notifyChanges={handleNotifications}
+                      />
+                    </div>
+                  ))}
                 </div>
-              );
-            })
-          ) : (
-            <div className="col-span-full w-full flex flex-col justify-center items-center py-12 text-center">
-              <p className="text-gray-600 text-lg mb-4">
-                No shared dishes found in the menu.
-              </p>
-              {/* <button
-                className="bg-blue-500 text-white font-semibold py-2 px-6 rounded-lg shadow hover:bg-blue-600 transition duration-300"
-                onClick={() => {
-                  authToken ? navigate("/add-dish") : navigate("/Login");
-                }}
-              >
-                Add Your First Dish
-              </button> */}
-            </div>
-          )
+              ) : (
+                <p className="text-gray-600 text-center py-8">
+                  No dishes have been shared with you yet.
+                </p>
+              )}
+            </section>
+            <section className="col-span-full">
+              <h2 className="text-xl font-semibold text-gray-800 mb-4">
+                Dishes Shared By You
+              </h2>
+              {sharedByMeMenuData.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                  {sharedByMeMenuData.map((dish) => (
+                    <div
+                      className="bg-white rounded-lg shadow-lg p-4 transform hover:scale-105 transition duration-300"
+                      key={dish.id}
+                    >
+                      <QRCodeCard
+                        dish={dish}
+                        dishName={dish.dishName}
+                        items={dish.items}
+                        notifyChanges={handleNotifications}
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-gray-600 text-center py-8">
+                  You haven&apos;t shared any dishes yet.
+                </p>
+              )}
+            </section>
+          </>
         ) : null}
       </div>
     </>

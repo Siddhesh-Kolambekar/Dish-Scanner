@@ -7,6 +7,7 @@ import { rateLimit } from "express-rate-limit";
 
 import authRoutes from "./routes/authRoutes.js";
 import dishRoutes from "./routes/dishRoutes.js";
+import userRoutes from "./routes/userRoutes.js";
 
 const app = express();
 
@@ -41,6 +42,7 @@ app.use(express.json({ limit: "1mb" }));
 // API routes
 app.use("/api", authRoutes);
 app.use("/api/dishes", dishRoutes);
+app.use("/api/users", userRoutes);
 
 // Health check
 app.get("/", (req, res) => {

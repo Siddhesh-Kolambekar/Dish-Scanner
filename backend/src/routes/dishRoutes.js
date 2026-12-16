@@ -6,6 +6,7 @@ import {
   getPrivateDishes,
   getSharedDishes,
   getDishes,
+  getDishesSharedByMe, // NEW
   getDishById,
   updateDish,
   deleteDish,
@@ -35,6 +36,13 @@ router.get("/shared", authMiddleware, getSharedDishes);
 
 // Authenticated user's accessible dishes.
 router.get("/", authMiddleware, getDishes);
+
+// Get dishes shared by the logged-in user.
+router.get(
+  "/shared-by-me",
+  authMiddleware,
+  getDishesSharedByMe
+);
 
 // Create a dish.
 router.post("/", authMiddleware, createDish);

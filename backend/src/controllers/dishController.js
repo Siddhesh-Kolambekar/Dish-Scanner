@@ -21,16 +21,11 @@ const generateQrToken = () => {
 };
 
 const hashQrToken = (token) => {
-  return createHash("sha256")
-    .update(token)
-    .digest("hex");
+  return createHash("sha256").update(token).digest("hex");
 };
 
 const isValidQrToken = (token) => {
-  return (
-    typeof token === "string" &&
-    /^[A-Za-z0-9_-]{43}$/.test(token)
-  );
+  return typeof token === "string" && /^[A-Za-z0-9_-]{43}$/.test(token);
 };
 
 // Return a consistent dish object with decrypted recipe contents.
@@ -464,9 +459,7 @@ export const getSharedDishes = async (req, res) => {
 
     // Fetch shared dishes.
     const sharedDishSnapshots = await Promise.all(
-      sharedDishIds.map((dishId) =>
-        dishesRef.child(dishId).once("value"),
-      ),
+      sharedDishIds.map((dishId) => dishesRef.child(dishId).once("value")),
     );
 
     const dishes = sharedDishSnapshots
@@ -477,8 +470,7 @@ export const getSharedDishes = async (req, res) => {
 
         // Verify actual sharing permission.
         const isShared =
-          Array.isArray(dish.sharedWith) &&
-          dish.sharedWith.includes(userId);
+          Array.isArray(dish.sharedWith) && dish.sharedWith.includes(userId);
 
         return isShared ? formatDish(id, dish) : null;
       })
@@ -550,6 +542,80 @@ export const getDishes = async (req, res) => {
 
     return res.status(500).json({
       message: "Failed to fetch dishes",
+    });
+  }
+};
+
+// Get dishes shared by the logged-in user.
+export const getDishesSharedByMe = async (req, res) => {
+  try {
+    const ownerId = req.user.userId;
+
+    // Fetch all dishes owned by the logged-in user.
+    const snapshot = await dishesRef
+      .orderByChild("ownerId")
+      .equalTo(ownerId)
+      .once("value");
+
+    const ownedDishes = Object.entries(snapshot.val() || {});
+
+    // Keep only dishes shared with at least one user.
+    const sharedDishes = ownedDishes.filter(
+      ([, dish]) =>
+        Array.isArray(dish.sharedWith) &&
+        dish.sharedWith.length > 0
+    );
+
+    // Collect unique recipient IDs.
+    const recipientIds = [
+      ...new Set(
+        sharedDishes.flatMap(([, dish]) => dish.sharedWith)
+      ),
+    ];
+
+    // Fetch recipient details from MongoDB.
+    const users = recipientIds.length
+      ? await User.find({
+          _id: { $in: recipientIds },
+          isActive: true,
+        })
+          .select("_id name email")
+          .lean()
+      : [];
+
+    // Create recipient lookup.
+    const usersMap = new Map(
+      users.map((user) => [
+        user._id.toString(),
+        {
+          id: user._id.toString(),
+          name: user.name,
+          email: user.email,
+        },
+      ])
+    );
+
+    // Format dishes and attach recipient details.
+    const result = sharedDishes.map(([id, dish]) => {
+      const sharedWith = [
+        ...new Set(dish.sharedWith),
+      ]
+        .map((userId) => usersMap.get(userId.toString()))
+        .filter(Boolean);
+
+      return {
+        ...formatDish(id, dish),
+        sharedCount: sharedWith.length,
+        sharedWith,
+      };
+    }).filter((dish) => dish.sharedCount > 0);
+
+    return res.status(200).json(result);
+  } catch (error) {
+    console.error("Get dishes shared by me error:", error);
+
+    return res.status(500).json({
+      message: "Failed to fetch dishes shared by you",
     });
   }
 };
@@ -780,10 +846,7 @@ export const deleteDish = async (req, res) => {
     // Remove the QR token index too.
     const qrTokenHash = snapshot.val().qr?.tokenHash;
 
-    if (
-      typeof qrTokenHash === "string" &&
-      /^[a-f0-9]{64}$/.test(qrTokenHash)
-    ) {
+    if (typeof qrTokenHash === "string" && /^[a-f0-9]{64}$/.test(qrTokenHash)) {
       updates[`DishQrTokens/${qrTokenHash}`] = null;
     }
 
@@ -808,23 +871,57 @@ export const deleteDish = async (req, res) => {
 };
 
 // Share a dish with a registered user (owner only).
+
 export const shareDish = async (req, res) => {
   try {
     const { id } = req.params;
-    const { email } = req.body;
+    const { userIds } = req.body;
 
+    // Validate dish ID.
     if (!isValidDishId(id)) {
       return res.status(404).json({
         message: "Dish not found",
       });
     }
 
-    if (typeof email !== "string" || !email.trim()) {
+    // Validate recipient array.
+    if (
+      !Array.isArray(userIds) ||
+      userIds.length === 0 ||
+      userIds.length > 50
+    ) {
       return res.status(400).json({
-        message: "Recipient email is required",
+        message: "Provide between 1 and 50 user IDs",
       });
     }
 
+    // Validate individual IDs.
+    if (
+      !userIds.every(
+        (userId) =>
+          typeof userId === "string" && mongoose.isValidObjectId(userId),
+      )
+    ) {
+      return res.status(400).json({
+        message: "One or more user IDs are invalid",
+      });
+    }
+
+    // Remove duplicate IDs and normalize their format.
+    const recipientIds = [
+      ...new Set(userIds.map((userId) => userId.toLowerCase())),
+    ];
+
+    const ownerId = req.user.userId;
+
+    // Prevent sharing with the dish owner.
+    if (recipientIds.includes(ownerId.toLowerCase())) {
+      return res.status(400).json({
+        message: "You cannot share a dish with yourself",
+      });
+    }
+
+    // Verify dish existence.
     const dishRef = dishesRef.child(id);
     const snapshot = await dishRef.once("value");
 
@@ -836,39 +933,42 @@ export const shareDish = async (req, res) => {
 
     const dish = snapshot.val();
 
-    if (dish.ownerId !== req.user.userId) {
+    // Only the owner can share.
+    if (dish.ownerId !== ownerId) {
       return res.status(403).json({
         message: "Only the dish owner can share it",
       });
     }
 
-    const recipient = await User.findOne({
-      email: email.trim().toLowerCase(),
-    });
+    // Verify that all recipients exist and are active.
+    const recipients = await User.find({
+      _id: { $in: recipientIds },
+      isActive: true,
+    })
+      .select("_id name email")
+      .lean();
 
-    if (!recipient) {
+    if (recipients.length !== recipientIds.length) {
       return res.status(404).json({
-        message: "Registered recipient not found",
+        message: "One or more recipients were not found or are inactive",
       });
     }
 
-    const recipientId = recipient._id.toString();
+    const validRecipientIds = recipients.map((user) => user._id.toString());
 
-    if (recipientId === req.user.userId) {
-      return res.status(400).json({
-        message: "You already own this dish",
-      });
-    }
-
-    let alreadyShared = false;
     let ownerChanged = false;
+    let alreadySharedIds = [];
 
+    // Atomically add recipients to the dish.
     const result = await dishRef.transaction((currentDish) => {
+      alreadySharedIds = [];
+      ownerChanged = false;
+
       if (currentDish === null) {
         return currentDish;
       }
 
-      if (currentDish.ownerId !== req.user.userId) {
+      if (currentDish.ownerId !== ownerId) {
         ownerChanged = true;
         return;
       }
@@ -877,14 +977,26 @@ export const shareDish = async (req, res) => {
         ? currentDish.sharedWith
         : [];
 
-      if (sharedWith.includes(recipientId)) {
-        alreadyShared = true;
+      const existingIds = new Set(
+        sharedWith.map((userId) => userId.toLowerCase()),
+      );
+
+      const newRecipientIds = validRecipientIds.filter((userId) => {
+        if (existingIds.has(userId.toLowerCase())) {
+          alreadySharedIds.push(userId);
+          return false;
+        }
+
+        return true;
+      });
+
+      if (newRecipientIds.length === 0) {
         return;
       }
 
       return {
         ...currentDish,
-        sharedWith: [...sharedWith, recipientId],
+        sharedWith: [...sharedWith, ...newRecipientIds],
       };
     });
 
@@ -894,25 +1006,44 @@ export const shareDish = async (req, res) => {
       });
     }
 
-    if (alreadyShared) {
-      return res.status(409).json({
-        message: "Dish is already shared with this user",
-      });
-    }
-
     if (!result.committed) {
+      if (alreadySharedIds.length === validRecipientIds.length) {
+        return res.status(409).json({
+          message: "Dish is already shared with all selected users",
+          alreadySharedIds,
+        });
+      }
+
       return res.status(404).json({
         message: "Dish could not be shared",
       });
     }
 
-    await userSharedDishesRef
-      .child(recipientId)
-      .child(id)
-      .set(true);
+    // Update Firebase sharing index for newly added recipients.
+    const newRecipientIds = validRecipientIds.filter(
+      (userId) => !alreadySharedIds.includes(userId),
+    );
+
+    const updates = {};
+
+    newRecipientIds.forEach((userId) => {
+      updates[`UserSharedDishes/${userId}/${id}`] = true;
+    });
+
+    await firebaseDB.ref().update(updates);
 
     return res.status(200).json({
-      message: "Dish shared successfully",
+      message: "Dish sharing completed successfully",
+      sharedCount: newRecipientIds.length,
+      alreadySharedCount: alreadySharedIds.length,
+      sharedUsers: recipients
+        .filter((user) => newRecipientIds.includes(user._id.toString()))
+        .map((user) => ({
+          id: user._id.toString(),
+          name: user.name,
+          email: user.email,
+        })),
+      alreadySharedIds,
     });
   } catch (error) {
     console.error("Share dish error:", error);
@@ -981,10 +1112,7 @@ export const unshareDish = async (req, res) => {
       });
     }
 
-    await userSharedDishesRef
-      .child(userId)
-      .child(id)
-      .remove();
+    await userSharedDishesRef.child(userId).child(id).remove();
 
     return res.status(200).json({
       message: "Dish access revoked successfully",
