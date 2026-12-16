@@ -448,7 +448,9 @@ export const getPublicDishes = async (req, res) => {
       formatDish(id, dish),
     );
 
-    return res.status(200).json(dishes);
+    const enrichedDishes = await enrichSharedWith(dishes);
+
+    return res.status(200).json(enrichedDishes);
   } catch (error) {
     console.error("Get public dishes error:", error);
 
