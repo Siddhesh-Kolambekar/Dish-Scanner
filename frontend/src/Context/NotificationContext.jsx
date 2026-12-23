@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types, react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
-import Notification from "../Components/Notification";
+import Notification from "../components/Notification.jsx";
 
 const NotificationContext = createContext(null);
 

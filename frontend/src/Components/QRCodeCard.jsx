@@ -1,10 +1,10 @@
 /* eslint-disable react/prop-types */
 import { useRef, useState } from "react";
-import MultiSelectDropdown from "./MultiSelectDropdown";
+import MultiSelectDropdown from "./MultiSelectDropdown.jsx";
 import QRCode from "react-qr-code";
 import { Link } from "react-router-dom";
 import axios from "axios";
-import { useNotification } from "../Context/NotificationContext";
+import { useNotification } from "../context/NotificationContext.jsx";
 import "../styles/QRCard.css";
 
 const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
@@ -167,7 +167,7 @@ function QRCodeCard({
       : [];
 
   const downloadQRCode = () => {
-    const svg = document.getElementById(`qrCode-${dish.id}`);
+    const svg = document.getElementById(dish.id);
     const serializer = new XMLSerializer();
     const svgBlob = new Blob([serializer.serializeToString(svg)], {
       type: "image/svg+xml",

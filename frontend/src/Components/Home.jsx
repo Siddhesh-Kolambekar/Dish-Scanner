@@ -32,12 +32,6 @@ const Home = () => {
                   Scan QR
                 </button>{" "}
               </Link>
-
-              <div className="flex justify-center md:justify-start space-x-4">
-                <a href="#" className="text-gray-400 hover:text-gray-600">
-                  {/* SVG Icons */}
-                </a>
-              </div>
             </div>
 
             {/* Right Column */}
@@ -76,7 +70,7 @@ const Home = () => {
       </main>
 
       {/* Footer */}
-      <footer className="bg-blue-600 text-white py-4 px-4">
+      {/* <footer className="bg-blue-600 text-white py-4 px-4">
         <div className="container mx-auto">
           <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-4 md:gap-0">
             <p className="text-xs md:text-base text-center md:text-left">
@@ -95,7 +89,7 @@ const Home = () => {
             </div>
           </div>
         </div>
-      </footer>
+      </footer> */}
     </div>
   );
 };

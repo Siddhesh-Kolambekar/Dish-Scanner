@@ -3,8 +3,8 @@ import QRCodeCard from "./QRCodeCard.jsx";
 import { useNavigate } from "react-router-dom";
 import { useLocation } from "react-router-dom";
 import axios from "axios";
-import { useNotification } from "../Context/NotificationContext";
-// import { AdminLoginContext } from "../Context/AdminLoginContext.jsx";
+import { useNotification } from "../context/NotificationContext.jsx";
+// import { AdminLoginContext } from "../context/AdminLoginContext.jsx";
 
 const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 

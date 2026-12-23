@@ -3,10 +3,10 @@ import { BrowserRouter } from "react-router-dom";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.jsx";
-import { FoodProvider } from "./Context/FoodContext.jsx";
-import { NotificationProvider } from "./Context/NotificationContext.jsx";
-// import { AdminLoginProvider } from "./Context/AdminLoginContext.jsx";
-// import { UserProvider } from "./Context/UserContext.jsx";
+import { FoodProvider } from "./context/FoodContext.jsx";
+import { NotificationProvider } from "./context/NotificationContext.jsx";
+// import { AdminLoginProvider } from "./context/AdminLoginContext.jsx";
+// import { UserProvider } from "./context/UserContext.jsx";
 
 createRoot(document.getElementById("root")).render(
   <BrowserRouter>

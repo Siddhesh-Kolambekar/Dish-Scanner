@@ -2,7 +2,7 @@
 
 import { useContext } from "react";
 import { Navigate, Outlet } from "react-router-dom";
-import { AdminLoginContext } from "../../Context/AdminLoginContext";
+import { AdminLoginContext } from "../../context/AdminLoginContext.jsx";
 
 export const ProtectedRoutes = ( ) => {
      const { AdminLogin } = useContext(AdminLoginContext);

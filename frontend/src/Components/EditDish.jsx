@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { MoveLeft } from "lucide-react";
 import axios from "axios";
-import { useNotification } from "../Context/NotificationContext";
+import { useNotification } from "../context/NotificationContext.jsx";
 
 const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 

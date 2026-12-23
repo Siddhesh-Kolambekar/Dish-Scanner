@@ -1,7 +1,7 @@
 import { useState } from "react";
 import axios from "axios";
 import { useNavigate, Link } from "react-router-dom";
-import { useNotification } from "../Context/NotificationContext";
+import { useNotification } from "../context/NotificationContext.jsx";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
