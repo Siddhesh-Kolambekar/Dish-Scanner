@@ -1,7 +1,4 @@
 // import  { useState } from "react";
-import Bikash from "../assets/Bikash.jpg";
-import Akash from "../assets/Akash.jpg";
-import Himanshu from "../assets/Himanshu.jpg";
 import Siddhesh from "../assets/Siddhesh.jpg";
 // import { Link } from "react-router-dom";
 const Team = () => {
@@ -10,24 +7,9 @@ const Team = () => {
 
   const teamMembers = [
     {
-      name: "Bikash Prasad Barnwal",
-      role: "Director of Operations + Analytics",
-      image: Bikash,
-    },
-    {
-      name: "Himanshu Rajput",
-      role: "Managing Director",
-      image: Himanshu,
-    },
-    {
       name: "Siddhesh Suryakant Kolambekar",
       role: "Digital Strategist",
       image: Siddhesh,
-    },
-    {
-      name: "Akash",
-      role: "Digital Strategist",
-      image: Akash,
     },
   ];
   // const handleHeaderHover = () => {
