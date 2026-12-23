@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext, useState, useRef } from "react";
 import BarcodeScannerComponent from "react-qr-barcode-scanner";
 import { FoodContext } from "../context/FoodContext.jsx";
 import { useNavigate } from "react-router-dom";
@@ -12,6 +12,8 @@ function Scanner() {
   const { updateFoodData } = useContext(FoodContext);
   const navigate = useNavigate();
   const [showScanner, setShowScanner] = useState(false);
+    const scanLock = useRef(false);
+    const [scannerActive, setScannerActive] = useState(true);
   const authToken = localStorage.getItem("authToken");
 
   const fetchFoodData = async (qrToken) => {
@@ -32,6 +34,47 @@ function Scanner() {
     } catch (error) {
       notify.error(error?.response?.data?.message || "Something went wrong");
     }
+  };
+
+  const handleScan = async (err, result) => {
+    if (!result || scanLock.current || !scannerActive) {
+      return;
+    }
+
+    const qrToken = result.text?.trim();
+
+    if (!qrToken) {
+      return;
+    }
+
+    // Prevent subsequent camera frames from triggering requests.
+    scanLock.current = true;
+    setScannerActive(false);
+
+    try {
+      const response = await fetchFoodData(qrToken);
+
+      if (!response || !response.ok) {
+        throw new Error("Invalid QR code or unable to fetch food data");
+      }
+
+      const data = await response.json();
+
+      // Process the successfully validated response.
+      // Navigate or update UI here.
+      return data;
+    } catch (error) {
+      notify.error(error.message || "Invalid QR code data");
+
+      // Allow another scanning attempt after failure.
+      scanLock.current = false;
+      setScannerActive(true);
+    }
+  };
+
+  const restartScanner = () => {
+    scanLock.current = false;
+    setScannerActive(true);
   };
 
   return (
@@ -55,19 +98,17 @@ function Scanner() {
         <>
           <h1 className="scanner-title">Scan the Barcode</h1>
           <div className="scanner-container">
-            <BarcodeScannerComponent
-              width="100%"
-              height="100%"
-              onUpdate={(err, result) => {
-                if (result) {
-                  try {
-                    fetchFoodData(result.text); // Fetch food data from the backend using the scanned QR token
-                  } catch {
-                    notify.error("Invalid QR code data");
-                  }
-                }
-              }}
-            />
+            {scannerActive && (
+              <BarcodeScannerComponent
+                width="100%"
+                height="100%"
+                onUpdate={handleScan}
+              />
+            )}
+
+            {!scannerActive && (
+              <button onClick={restartScanner}>Scan Again</button>
+            )}
           </div>
           <button
             onClick={() => setShowScanner(false)}

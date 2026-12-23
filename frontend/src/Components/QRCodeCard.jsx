@@ -132,6 +132,7 @@ function QRCodeCard({
         notify.success(
           response?.data?.message || "QR code generated successfully",
         );
+        setQrCodeVisible(true);
       } catch (error) {
         notify.error(error?.response?.data?.message || "Something went wrong");
       }
@@ -149,11 +150,11 @@ function QRCodeCard({
         notify.success(
           response?.data?.message || "QR code fetched successfully",
         );
+        setQrCodeVisible(true);
       } catch (error) {
         notify.error(error?.response?.data?.message || "Something went wrong");
       }
     }
-    setQrCodeVisible(true);
   };
 
   const closeQRCode = () => {

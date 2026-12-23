@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useLocation } from "react-router-dom";
 import axios from "axios";
 import { useNotification } from "../context/NotificationContext.jsx";
+import { ChevronDown, ChevronUp } from "lucide-react";
 // import { AdminLoginContext } from "../context/AdminLoginContext.jsx";
 
 const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
@@ -20,6 +21,7 @@ function AllDishes() {
         ? "Public"
         : "Private",
   );
+  const [isOpen, setIsOpen] = useState(false);
   const [publicMenuData, setPublicMenuData] = useState([]);
   const [privateMenuData, setPrivateMenuData] = useState([]);
   const [sharedByMeMenuData, setSharedByMeMenuData] = useState([]);
@@ -27,89 +29,131 @@ function AllDishes() {
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
 
-  const fetchMenuData = useCallback(async (menuType = "Public") => {
-    try {
-      setIsLoading(true);
-      const config = {
-        headers: {
-          Authorization: `Bearer ${authToken}`,
-        },
-      };
+  const fetchMenuData = useCallback(
+    async (menuType = "Public") => {
+      try {
+        setIsLoading(true);
+        const config = {
+          headers: {
+            Authorization: `Bearer ${authToken}`,
+          },
+        };
 
-      const formatDishes = (dishes) =>
-        Array.isArray(dishes) ? dishes.map((dish) => ({ ...dish })) : [];
+        const formatDishes = (dishes) =>
+          Array.isArray(dishes) ? dishes.map((dish) => ({ ...dish })) : [];
 
-      if (menuType === "Public") {
-        // Fetch public dishes
-        const publicResponse = await axios.get(
-          `${VITE_BACKEND_URL}/api/dishes/public`,
-        );
-        setPublicMenuData(formatDishes(publicResponse.data));
-      } else if (menuType === "Private" && authToken) {
-        // Fetch private dishes
-        const privateResponse = await axios.get(
-          `${VITE_BACKEND_URL}/api/dishes/private`,
-          config,
-        );
-        setPrivateMenuData(formatDishes(privateResponse.data));
-      } else if (menuType === "Shared" && authToken) {
-        // Fetch shared dishes
-        const sharedByMeResponse = await axios.get(
-          `${VITE_BACKEND_URL}/api/dishes/shared-by-me`,
-          config,
-        );
-        setSharedByMeMenuData(formatDishes(sharedByMeResponse.data));
+        if (menuType === "Public") {
+          // Fetch public dishes
+          const publicResponse = await axios.get(
+            `${VITE_BACKEND_URL}/api/dishes/public`,
+          );
+          setPublicMenuData(formatDishes(publicResponse.data));
+        } else if (menuType === "Private" && authToken) {
+          // Fetch private dishes
+          const privateResponse = await axios.get(
+            `${VITE_BACKEND_URL}/api/dishes/private`,
+            config,
+          );
+          setPrivateMenuData(formatDishes(privateResponse.data));
+        } else if (menuType === "Shared" && authToken) {
+          // Fetch shared dishes
+          const sharedByMeResponse = await axios.get(
+            `${VITE_BACKEND_URL}/api/dishes/shared-by-me`,
+            config,
+          );
+          setSharedByMeMenuData(formatDishes(sharedByMeResponse.data));
 
-        const sharedByOthersResponse = await axios.get(
-          `${VITE_BACKEND_URL}/api/dishes/shared`,
-          config,
-        );
-        setSharedByOthersMenuData(formatDishes(sharedByOthersResponse.data));
+          const sharedByOthersResponse = await axios.get(
+            `${VITE_BACKEND_URL}/api/dishes/shared`,
+            config,
+          );
+          setSharedByOthersMenuData(formatDishes(sharedByOthersResponse.data));
+        }
+      } catch (error) {
+        notify.error(error?.response?.data?.message || "Something went wrong");
+      } finally {
+        setIsLoading(false);
       }
-    } catch (error) {
-      notify.error(error?.response?.data?.message || "Something went wrong");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [authToken, notify]);
-
-  useEffect(() => {
-    fetchMenuData(activeLink);
-  }, [fetchMenuData, activeLink]);
+    },
+    [authToken, notify],
+  );
 
   const handleNotifications = async () => {
     await fetchMenuData(activeLink); // Refresh the menu data after deletion
     // setPublicMenuData(publicMenuData.filter((dish) => dish.id !== id)); // Update the state to remove the dish
   };
 
+  const handleLinkClick = (link) => {
+    setActiveLink(link);
+    setIsOpen(false);
+  };
+
+  useEffect(() => {
+    fetchMenuData(activeLink);
+  }, [fetchMenuData, activeLink]);
+
   return (
     <>
-      <div className="flex justify-between items-center px-6 py-4 bg-blue-100 shadow-md rounded-lg">
+      <div className="flex flex-col justify-between px-6 py-4 bg-blue-100 shadow-md rounded-lg md:flex-row md:items-center">
+        {/* Desktop Navigation */}
         <div className="hidden md:flex md:items-center md:space-x-8">
           <button
-            onClick={() => {
-              setActiveLink("Public");
-            }}
+            onClick={() => setActiveLink("Public")}
             className="text-gray-600 hover:text-gray-900 transition-colors duration-200 text-sm font-medium"
           >
             PUBLIC
           </button>
+
           <button
-            onClick={() => {
-              setActiveLink("Private");
-            }}
+            onClick={() => setActiveLink("Private")}
             className="text-gray-600 hover:text-gray-900 transition-colors duration-200 text-sm font-medium"
           >
             PRIVATE
           </button>
+
           <button
-            onClick={() => {
-              setActiveLink("Shared");
-            }}
+            onClick={() => setActiveLink("Shared")}
             className="text-gray-600 hover:text-gray-900 transition-colors duration-200 text-sm font-medium"
           >
             SHARED
           </button>
+        </div>
+
+        {/* Mobile Dropdown Button */}
+        <div className="md:hidden">
+          <button
+            onClick={() => setIsOpen(!isOpen)}
+            className="flex w-full items-center justify-between rounded-md px-3 py-2 text-sm font-medium text-gray-700 hover:bg-blue-200 transition-colors"
+            aria-expanded={isOpen}
+            aria-label="Toggle dish category menu"
+          >
+            <span>{activeLink.toUpperCase()}</span>
+
+            {isOpen ? (
+              <ChevronUp className="h-5 w-5" />
+            ) : (
+              <ChevronDown className="h-5 w-5" />
+            )}
+          </button>
+        </div>
+
+        {/* Mobile Dropdown Menu */}
+        <div
+          className={`${isOpen ? "block" : "hidden"} md:hidden mt-3 border-t border-blue-200 pt-2`}
+        >
+          {["Public", "Private", "Shared"].map((link) => (
+            <button
+              key={link}
+              onClick={() => handleLinkClick(link)}
+              className={`block w-full rounded-md px-3 py-2 text-left text-sm font-medium transition-colors duration-200 ${
+                activeLink === link
+                  ? "bg-blue-200 text-blue-900"
+                  : "text-gray-600 hover:bg-blue-200 hover:text-gray-900"
+              }`}
+            >
+              {link.toUpperCase()}
+            </button>
+          ))}
         </div>
         {activeLink !== "Shared" && (
           <button

@@ -14,25 +14,22 @@ function AddDish() {
   const navigate = useNavigate();
   const location = useLocation();
   const isPublic = location.state?.isPublic ?? false;
-  const [items, setItems] = useState([
-    { name: "", quantity: "", calories: 0 },
-  ]);
+  const [items, setItems] = useState([{ name: "", quantity: "", calories: 0 }]);
 
-  const handleSubmit = async(e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     try {
       const newDish = { dishName, items, isPublic };
-      const response = await axios.post(`${VITE_BACKEND_URL}/api/dishes`, newDish, {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${authToken}`,
+      const response = await axios.post(
+        `${VITE_BACKEND_URL}/api/dishes`,
+        newDish,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${authToken}`,
+          },
         },
-      });
-      navigate("/all-dishes", {
-        state: {
-          isPublic,
-        },
-      });
+      );
 
       await axios.post(
         `${VITE_BACKEND_URL}/api/dishes/${response.data.dish.id}/qr`,
@@ -43,6 +40,12 @@ function AddDish() {
           },
         },
       );
+
+      navigate("/all-dishes", {
+        state: {
+          isPublic,
+        },
+      });
 
       notify.success(response?.data?.message || "Dish added");
     } catch (error) {
