@@ -15,19 +15,22 @@ const Home = () => {
               <div className="rounded w-full max-w-sm mx-auto md:mx-0">
                 <img
                   className="rounded-full w-48 h-48 md:w-64 md:h-64 object-cover mx-auto md:mx-0"
-                  src="https://img.freepik.com/free-vector/qr-code-scanning-concept-with-characters_23-2148637164.jpg?t=st=1737236975~exp=1737240575~hmac=505f72c9cc3f638ffc6d21768c497e2e6c0c7528c14296f88c524b5532e911fd&w=740"
+                  src="/images/qr-verification.webp"
                   alt="QR Code Scanner"
                 />
               </div>
               <p className="text-gray-600 max-w-md mx-auto md:mx-0 text-sm md:text-base">
-                Effortlessly track your meal&apos;s nutritional value with our QR
-                Code Calories Calculator. Simply scan the QR code of your dish,
-                and get instant insights into its calorie count and nutritional
-                breakdown. Stay informed and make healthier choices with ease!
+                Effortlessly track your meal&apos;s nutritional value with our
+                QR Code Calories Calculator. Simply scan the QR code of your
+                dish, and get instant insights into its calorie count and
+                nutritional breakdown. Stay informed and make healthier choices
+                with ease!
               </p>
 
-              <Link to= {authToken ? "/Scanner" : "/Login"}>
-                <button className="w-full md:w-auto bg-yellow-300 hover:bg-yellow-400 px-6 py-2 rounded-full font-medium">Scan QR</button>{" "}
+              <Link to={authToken ? "/Scanner" : "/Login"}>
+                <button className="w-full md:w-auto bg-yellow-300 hover:bg-yellow-400 px-6 py-2 rounded-full font-medium">
+                  Scan QR
+                </button>{" "}
               </Link>
 
               <div className="flex justify-center md:justify-start space-x-4">
@@ -42,8 +45,10 @@ const Home = () => {
               <div className="bg-yellow-200 rounded-full p-4 md:p-8">
                 <div className="relative">
                   <img
-                    src="https://img.freepik.com/premium-vector/qr-code-scanning-smartphone-screen-outline-icon-digital-designs_1137529-47469.jpg?w=740"
+                    src="/images/qr-scanner.webp"
                     alt="QR Code verification illustration"
+                    fetchPriority="high"
+                    decoding="async"
                     className="w-full h-auto rounded-full"
                   />
                   {/* <div className="absolute -left-2 md:-left-4 bottom-0">

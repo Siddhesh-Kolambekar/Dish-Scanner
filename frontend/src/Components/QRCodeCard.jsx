@@ -14,6 +14,7 @@ function QRCodeCard({
   dishName,
   notifyChanges,
   canShare = true,
+  isGenerateQrVisible=true,
   isEditDeleteVisible = true,
   isShareUnshareVisible = true,
 }) {
@@ -241,12 +242,12 @@ function QRCodeCard({
             >
               View QR Code
             </button>
-            <button
+            {isGenerateQrVisible && <button
               className="qr-btn qr-btn-generate"
               onClick={() => handleQRCode(true)}
             >
               Generate QR Code
-            </button>
+            </button>}
           </div>
           {isShareUnshareVisible &&
             (canShare ? (
