@@ -1,6 +1,7 @@
 import { Route, Routes } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import Navbar from "./components/Navbar";
+
 // import AllDishes from "./components/AllDishes";
 // import AddDish from "./components/AddDish";
 // import EditDish from "./components/EditDish";
