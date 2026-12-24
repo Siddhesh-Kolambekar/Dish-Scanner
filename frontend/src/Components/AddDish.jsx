@@ -107,7 +107,7 @@ function AddDish() {
                   required
                 />
                 <input
-                  type="number"
+                  type="text"
                   name="quantity"
                   className="w-1/3 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-400"
                   placeholder="Quantity"

@@ -203,6 +203,7 @@ function AllDishes() {
                     isGenerateQrVisible={false}
                     isShareUnshareVisible={false}
                     isEditDeleteVisible={false}
+                    isPublic={true}
                     notifyChanges={handleNotifications}
                   />
                 </div>

@@ -14,9 +14,10 @@ function QRCodeCard({
   dishName,
   notifyChanges,
   canShare = true,
-  isGenerateQrVisible=true,
+  isGenerateQrVisible = true,
   isEditDeleteVisible = true,
   isShareUnshareVisible = true,
+  isPublic = false,
 }) {
   const notify = useNotification();
   const authToken = localStorage.getItem("authToken");
@@ -140,7 +141,7 @@ function QRCodeCard({
       try {
         const response = await axios.get(
           `${VITE_BACKEND_URL}/api/dishes/${dish.id}/qr`,
-          {
+          !isPublic && {
             headers: {
               Authorization: `Bearer ${authToken}`,
             },
@@ -243,12 +244,14 @@ function QRCodeCard({
             >
               View QR Code
             </button>
-            {isGenerateQrVisible && <button
-              className="qr-btn qr-btn-generate"
-              onClick={() => handleQRCode(true)}
-            >
-              Generate QR Code
-            </button>}
+            {isGenerateQrVisible && (
+              <button
+                className="qr-btn qr-btn-generate"
+                onClick={() => handleQRCode(true)}
+              >
+                Generate QR Code
+              </button>
+            )}
           </div>
           {isShareUnshareVisible &&
             (canShare ? (
