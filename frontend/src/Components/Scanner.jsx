@@ -1,8 +1,8 @@
 import { useContext, useState, useRef } from "react";
 import BarcodeScannerComponent from "react-qr-barcode-scanner";
-import { FoodContext } from "../context/FoodContext.jsx";
+import { FoodContext } from "../context/FoodContext";
 import { useNavigate } from "react-router-dom";
-import { useNotification } from "../context/NotificationContext.jsx";
+import { useNotification } from "../context/NotificationContext";
 import "../styles/Scanner.css"; // Import the styles
 
 const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;

@@ -2,11 +2,11 @@
 import { BrowserRouter } from "react-router-dom";
 import { createRoot } from "react-dom/client";
 import "./index.css";
-import App from "./App.jsx";
-import { FoodProvider } from "./context/FoodContext.jsx";
-import { NotificationProvider } from "./context/NotificationContext.jsx";
-// import { AdminLoginProvider } from "./context/AdminLoginContext.jsx";
-// import { UserProvider } from "./context/UserContext.jsx";
+import App from "./App";
+import { FoodProvider } from "./context/FoodContext";
+import { NotificationProvider } from "./context/NotificationContext";
+// import { AdminLoginProvider } from "./context/AdminLoginContext";
+// import { UserProvider } from "./context/UserContext";
 
 createRoot(document.getElementById("root")).render(
   <BrowserRouter>

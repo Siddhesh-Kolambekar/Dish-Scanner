@@ -1,10 +1,10 @@
 /* eslint-disable react/prop-types */
 import { useRef, useState } from "react";
-import MultiSelectDropdown from "./MultiSelectDropdown.jsx";
+import MultiSelectDropdown from "./MultiSelectDropdown";
 import QRCode from "react-qr-code";
 import { Link } from "react-router-dom";
 import axios from "axios";
-import { useNotification } from "../context/NotificationContext.jsx";
+import { useNotification } from "../context/NotificationContext";
 import "../styles/QRCard.css";
 
 const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;

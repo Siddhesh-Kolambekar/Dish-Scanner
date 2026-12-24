@@ -9,7 +9,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from "recharts";
-import { FoodContext } from "../context/FoodContext.jsx";
+import { FoodContext } from "../context/FoodContext";
 import { Link } from "react-router-dom";
 
 const Calorie = () => {

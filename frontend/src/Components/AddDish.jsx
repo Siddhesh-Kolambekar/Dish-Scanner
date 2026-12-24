@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useLocation } from "react-router-dom";
 import { MoveLeft } from "lucide-react";
 import axios from "axios";
-import { useNotification } from "../context/NotificationContext.jsx";
+import { useNotification } from "../context/NotificationContext";
 
 const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 

@@ -1,8 +1,8 @@
 import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AdminLoginContext } from "../../context/AdminLoginContext.jsx";
+import { AdminLoginContext } from "../../context/AdminLoginContext";
 import axios from "axios";
-import { useNotification } from "../../context/NotificationContext.jsx";
+import { useNotification } from "../../context/NotificationContext";
 // import "../styles/Login.css";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
