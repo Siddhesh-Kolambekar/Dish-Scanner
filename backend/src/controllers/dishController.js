@@ -108,8 +108,9 @@ export const createDish = async (req, res) => {
         Array.isArray(item) ||
         typeof item.name !== "string" ||
         !item.name.trim() ||
-        typeof item.quantity !== "string" ||
-        !item.quantity.trim() ||
+        typeof item.quantity !== "number" ||
+        !Number.isFinite(item.quantity) ||
+        !item.quantity < 0 ||
         typeof item.calories !== "number" ||
         !Number.isFinite(item.calories) ||
         item.calories < 0,
@@ -777,8 +778,9 @@ export const updateDish = async (req, res) => {
           Array.isArray(item) ||
           typeof item.name !== "string" ||
           !item.name.trim() ||
-          typeof item.quantity !== "string" ||
-          !item.quantity.trim() ||
+          typeof item.quantity !== "number" ||
+          !Number.isFinite(item.quantity) ||
+          !item.quantity < 0 ||
           typeof item.calories !== "number" ||
           !Number.isFinite(item.calories) ||
           item.calories < 0,

@@ -13,7 +13,7 @@ function EditDish() {
   const navigate = useNavigate();
   const [dishName, setDishName] = useState("");
   const [items, setItems] = useState([
-    { name: "", quantity: "", calories: 0 },
+    { name: "", quantity: 0, calories: 0 },
   ]);
 
   useEffect(() => {
@@ -56,12 +56,12 @@ function EditDish() {
   const handleItemChange = (index, e) => {
     const updatedItems = [...items];
     updatedItems[index][e.target.name] =
-      e.target.name === "calories" ? Number(e.target.value) : e.target.value;
+      e.target.name !== "name" ? Number(e.target.value) : e.target.value;
     setItems(updatedItems);
   };
 
   const addItem = () => {
-    setItems([...items, { name: "", quantity: "", calories: 0 }]);
+    setItems([...items, { name: "", quantity: 0, calories: 0 }]);
   };
 
   return (
