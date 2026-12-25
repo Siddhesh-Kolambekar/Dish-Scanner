@@ -189,17 +189,13 @@ function AllDishes() {
         ) : activeLink === "Public" ? (
           publicMenuData.length > 0 ? (
             publicMenuData.map((dish) => {
-              const { dishName, id, items } = dish;
-
               return (
                 <div
                   className="bg-white rounded-lg shadow-lg p-4 transform hover:scale-105 transition duration-300"
-                  key={id}
+                  key={dish.id}
                 >
                   <QRCodeCard
                     dish={dish}
-                    dishName={dishName}
-                    items={items}
                     isOwner={true}
                     notifyChanges={handleNotifications}
                   />
@@ -226,17 +222,13 @@ function AllDishes() {
         ) : activeLink === "Private" ? (
           privateMenuData.length > 0 ? (
             privateMenuData.map((dish) => {
-              const { dishName, id, items } = dish;
-
               return (
                 <div
                   className="bg-white rounded-lg shadow-lg p-4 transform hover:scale-105 transition duration-300"
-                  key={id}
+                  key={dish.id}
                 >
                   <QRCodeCard
                     dish={dish}
-                    dishName={dishName}
-                    items={items}
                     isOwner={true}
                     notifyChanges={handleNotifications}
                   />
@@ -275,8 +267,6 @@ function AllDishes() {
                     >
                       <QRCodeCard
                         dish={dish}
-                        dishName={dish.dishName}
-                        items={dish.items}
                         isOwner={false}
                         notifyChanges={handleNotifications}
                       />
@@ -302,8 +292,6 @@ function AllDishes() {
                     >
                       <QRCodeCard
                         dish={dish}
-                        dishName={dish.dishName}
-                        items={dish.items}
                         canShare={false}
                         isOwner={true}
                         notifyChanges={handleNotifications}

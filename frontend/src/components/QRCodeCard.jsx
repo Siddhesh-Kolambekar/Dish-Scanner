@@ -11,7 +11,6 @@ const VITE_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
 
 function QRCodeCard({
   dish,
-  dishName,
   notifyChanges,
   canShare = true,
   isOwner = false,
@@ -25,7 +24,7 @@ function QRCodeCard({
   // `sharedWith` is either user objects ({ id, name, email }) as returned by
   // /shared-by-me, or plain user ids. Normalise to ids and keep any user
   // objects so the dropdown can show names for already-shared users.
-  const initialShared = Array.isArray(dish?.sharedWith) ? dish.sharedWith : [];
+  const initialShared = Array.isArray(dish?.sharedWith) ? dish?.sharedWith : [];
   const [sharedWith, setSharedWith] = useState(
     initialShared.map((u) => (typeof u === "object" ? u.id : u)),
   );
@@ -79,11 +78,11 @@ function QRCodeCard({
       setIsSharing(true);
       try {
         const response = await axios.post(
-          `${VITE_BACKEND_URL}/api/dishes/${dish.id}/share`,
+          `${VITE_BACKEND_URL}/api/dishes/${dish?.id}/share`,
           { userIds: sharedWith },
           { headers: { Authorization: `Bearer ${authToken}` } },
         );
-        notifyChanges(dish.id);
+        notifyChanges(dish?.id);
         notify.success(response?.data?.message || "Sharing updated");
       } catch (error) {
         notify.error(error?.response?.data?.message || "Something went wrong");
@@ -94,7 +93,7 @@ function QRCodeCard({
       setIsSharing(true);
       try {
         const response = await axios.delete(
-          `${VITE_BACKEND_URL}/api/dishes/${dish.id}/share`,
+          `${VITE_BACKEND_URL}/api/dishes/${dish?.id}/share`,
           {
             data: {
               userIds: sharedWith,
@@ -104,7 +103,7 @@ function QRCodeCard({
             },
           },
         );
-        notifyChanges(dish.id);
+        notifyChanges(dish?.id);
         notify.success(response?.data?.message || "Unsharing updated");
       } catch (error) {
         notify.error(error?.response?.data?.message || "Something went wrong");
@@ -118,7 +117,7 @@ function QRCodeCard({
     if (shouldGenerateQR === true) {
       try {
         const response = await axios.post(
-          `${VITE_BACKEND_URL}/api/dishes/${dish.id}/qr`,
+          `${VITE_BACKEND_URL}/api/dishes/${dish?.id}/qr`,
           {},
           {
             headers: {
@@ -137,8 +136,8 @@ function QRCodeCard({
     } else {
       try {
         const response = await axios.get(
-          `${VITE_BACKEND_URL}/api/dishes/${dish.id}/qr`,
-          dish.isPublic && {
+          `${VITE_BACKEND_URL}/api/dishes/${dish?.id}/qr`,
+          dish?.isPublic && {
             headers: {
               Authorization: `Bearer ${authToken}`,
             },
@@ -160,13 +159,13 @@ function QRCodeCard({
   };
 
   const itemsList = Array.isArray(dish?.items)
-    ? dish.items
-    : dish?.items && typeof dish.items === "object"
-      ? Object.values(dish.items)
+    ? dish?.items
+    : dish?.items && typeof dish?.items === "object"
+      ? Object.values(dish?.items)
       : [];
 
   const downloadQRCode = () => {
-    const svg = document.getElementById(dish.id);
+    const svg = document.getElementById(dish?.id);
     const serializer = new XMLSerializer();
     const svgBlob = new Blob([serializer.serializeToString(svg)], {
       type: "image/svg+xml",
@@ -174,7 +173,7 @@ function QRCodeCard({
     const url = URL.createObjectURL(svgBlob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `${dish.id}-qr-code.svg`;
+    link.download = `${dish?.id}-qr-code.svg`;
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -182,14 +181,14 @@ function QRCodeCard({
   const deleteDish = async () => {
     try {
       const response = await axios.delete(
-        `${VITE_BACKEND_URL}/api/dishes/${dish.id}`,
+        `${VITE_BACKEND_URL}/api/dishes/${dish?.id}`,
         {
           headers: {
             Authorization: `Bearer ${authToken}`,
           },
         },
       );
-      notifyChanges(dish.id); // Callback to notify parent about deletion
+      notifyChanges(dish?.id); // Callback to notify parent about deletion
       notify.success(response?.data?.message || "Dish deleted");
     } catch (error) {
       notify.error(error?.response?.data?.message || "Something went wrong");
@@ -199,15 +198,15 @@ function QRCodeCard({
   const handleVisibility = async () => {
     try {
       const response = await axios.put(
-        `${VITE_BACKEND_URL}/api/dishes/${dish.id}`,
-        { isPublic: !dish.isPublic },
+        `${VITE_BACKEND_URL}/api/dishes/${dish?.id}`,
+        { isPublic: !dish?.isPublic },
         {
           headers: {
             Authorization: `Bearer ${authToken}`,
           },
         },
       );
-      notifyChanges(dish.id);
+      notifyChanges(dish?.id);
       notify.success(response?.data?.message || "Dish visibility updated");
     } catch (error) {
       notify.error(error?.response?.data?.message || "Something went wrong");
@@ -217,10 +216,10 @@ function QRCodeCard({
   return (
     <div className="qr-card-wrapper">
       <div className="flex justify-between items-center">
-        <h2 className="qr-card-title">{dishName}</h2>
+        <h2 className="qr-card-title">{dish?.dishName}</h2>
         {isOwner && (
           <button className="mb-4" onClick={handleVisibility}>
-            {dish.isPublic ? "Make Private" : "Make Public"}
+            {dish?.isPublic ? "Make Private" : "Make Public"}
           </button>
         )}
       </div>
@@ -300,7 +299,7 @@ function QRCodeCard({
             ))}
           {isOwner && (
             <div className="edit-delete-div">
-              <Link to={`/edit/${dish.id}`} className="qr-edit-link-wrapper">
+              <Link to={`/edit/${dish?.id}`} className="qr-edit-link-wrapper">
                 <button className="editbtn">Edit</button>
               </Link>
               <button className="deletebtn" onClick={deleteDish}>
@@ -311,7 +310,7 @@ function QRCodeCard({
         </div>
       ) : (
         <div className="qr-code-container">
-          <QRCode id={dish.id} value={qrToken} size={120} />
+          <QRCode id={dish?.id} value={qrToken} size={120} />
           <div className="QR-Button-bottom-div">
             <button className="qr-btn qr-btn-download" onClick={downloadQRCode}>
               Download QR
