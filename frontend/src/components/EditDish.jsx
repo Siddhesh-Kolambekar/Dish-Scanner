@@ -15,6 +15,9 @@ function EditDish() {
   const [items, setItems] = useState([
     { name: "", quantity: 0, calories: 0 },
   ]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isOwner, setIsOwner] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     const fetchDishData = async () => {
@@ -25,19 +28,35 @@ function EditDish() {
           },
         });
         const data = response.data;
-        setDishName(data.dishName);
-        setItems(data.items);
+
+        if (data.isOwner !== true) {
+          notify.error("Only the dish owner can edit this dish");
+          navigate("/all-dishes", { replace: true });
+          return;
+        }
+
+        setIsOwner(true);
+        setDishName(data.dishName || "");
+        setItems(Array.isArray(data.items) ? data.items : []);
       } catch (error) {
         notify.error(error?.response?.data?.message || "Something went wrong");
+        navigate("/all-dishes", { replace: true });
+      } finally {
+        setIsLoading(false);
       }
     }
 
     fetchDishData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, authToken]);
+  }, [id, authToken, navigate, notify]);
 
   const handleSubmit = async(e) => {
     e.preventDefault();
+    if (!isOwner) {
+      notify.error("Only the dish owner can edit this dish");
+      return;
+    }
+
+    setIsSaving(true);
     try {
       const updatedDish = { dishName, items };
       const response = await axios.put(`${VITE_BACKEND_URL}/api/dishes/${id}`, updatedDish, {
@@ -50,19 +69,40 @@ function EditDish() {
       notify.success(response?.data?.message || "Dish updated");
     } catch (error) {
       notify.error(error?.response?.data?.message || "Something went wrong");
+    } finally {
+      setIsSaving(false);
     }
   };
 
   const handleItemChange = (index, e) => {
-    const updatedItems = [...items];
-    updatedItems[index][e.target.name] =
-      e.target.name !== "name" ? Number(e.target.value) : e.target.value;
-    setItems(updatedItems);
+    setItems((currentItems) =>
+      currentItems.map((item, itemIndex) =>
+        itemIndex === index
+          ? {
+              ...item,
+              [e.target.name]:
+                e.target.name !== "name"
+                  ? Number(e.target.value)
+                  : e.target.value,
+            }
+          : item,
+      ),
+    );
   };
 
   const addItem = () => {
     setItems([...items, { name: "", quantity: 0, calories: 0 }]);
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-100">
+        <p className="text-gray-600">Loading dish...</p>
+      </div>
+    );
+  }
+
+  if (!isOwner) return null;
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-gray-100 p-6">
@@ -132,9 +172,10 @@ function EditDish() {
 
           <button
             type="submit"
-            className="w-full bg-green-500 text-white font-semibold py-2 px-5 rounded-lg shadow-md hover:bg-green-600 transition duration-300"
+            disabled={isSaving}
+            className="w-full bg-green-500 text-white font-semibold py-2 px-5 rounded-lg shadow-md hover:bg-green-600 transition duration-300 disabled:opacity-60"
           >
-            ✅ Update
+            {isSaving ? "Updating..." : "✅ Update"}
           </button>
         </form>
       </div>

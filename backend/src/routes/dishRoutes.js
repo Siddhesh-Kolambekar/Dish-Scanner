@@ -26,7 +26,7 @@ import {
 const router = express.Router();
 
 // Public page: list dishes marked as public.
-router.get("/public", getPublicDishes);
+router.get("/public", optionalAuthMiddleware, getPublicDishes);
 
 // Private dishes owned by the logged-in user.
 router.get("/private", authMiddleware, getPrivateDishes);

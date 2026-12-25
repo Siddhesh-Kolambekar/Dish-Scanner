@@ -451,7 +451,14 @@ export const getPublicDishes = async (req, res) => {
 
     const enrichedDishes = await enrichSharedWith(dishes);
 
-    return res.status(200).json(enrichedDishes);
+    // The public list is also used by the frontend to decide whether owner
+    // controls (Edit/Delete/Share) should be displayed.
+    const result = enrichedDishes.map((dish) => ({
+      ...dish,
+      isOwner: Boolean(req.user?.userId && req.user.userId === dish.ownerId),
+    }));
+
+    return res.status(200).json(result);
   } catch (error) {
     console.error("Get public dishes error:", error);
 
@@ -702,7 +709,10 @@ export const getDishById = async (req, res) => {
       });
     }
 
-    return res.status(200).json(formatDish(id, dish));
+    return res.status(200).json({
+      ...formatDish(id, dish),
+      isOwner,
+    });
   } catch (error) {
     console.error("Get dish error:", error);
 

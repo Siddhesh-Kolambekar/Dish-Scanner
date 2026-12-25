@@ -46,6 +46,7 @@ function AllDishes() {
           // Fetch public dishes
           const publicResponse = await axios.get(
             `${VITE_BACKEND_URL}/api/dishes/public`,
+            authToken ? config : undefined,
           );
           setPublicMenuData(formatDishes(publicResponse.data));
         } else if (menuType === "Private" && authToken) {
@@ -196,7 +197,7 @@ function AllDishes() {
                 >
                   <QRCodeCard
                     dish={dish}
-                    isOwner={true}
+                    isOwner={dish.isOwner === true}
                     notifyChanges={handleNotifications}
                   />
                 </div>
