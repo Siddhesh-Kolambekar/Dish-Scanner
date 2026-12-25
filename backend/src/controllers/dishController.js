@@ -43,6 +43,13 @@ const formatDish = (id, dish) => {
   };
 };
 
+// Remove recipe items from collection/list API responses.
+// Individual dish details continue to use formatDish() directly.
+const formatDishListItem = (dish) => {
+  const { items, ...dishMetadata } = dish;
+  return dishMetadata;
+};
+
 const enrichSharedWith = async (dishes) => {
   const allUserIds = [
     ...new Set(
@@ -453,7 +460,7 @@ export const getPublicDishes = async (req, res) => {
 
     // The public list is also used by the frontend to decide whether owner
     // controls (Edit/Delete/Share) should be displayed.
-    const result = enrichedDishes.map((dish) => ({
+    const result = enrichedDishes.map(({ items, ...dish }) => ({
       ...dish,
       isOwner: Boolean(req.user?.userId && req.user.userId === dish.ownerId),
     }));
@@ -486,7 +493,7 @@ export const getPrivateDishes = async (req, res) => {
 
     const enrichedDishes = await enrichSharedWith(dishes);
 
-    return res.status(200).json(enrichedDishes);
+    return res.status(200).json(enrichedDishes.map(formatDishListItem));
   } catch (error) {
     console.error("Get private dishes error:", error);
 
@@ -531,7 +538,7 @@ export const getSharedDishes = async (req, res) => {
 
     const enrichedDishes = await enrichSharedWith(dishes);
 
-    return res.status(200).json(enrichedDishes);
+    return res.status(200).json(enrichedDishes.map(formatDishListItem));
   } catch (error) {
     console.error("Get shared dishes error:", error);
 
@@ -591,7 +598,9 @@ export const getDishes = async (req, res) => {
       }
     });
 
-    return res.status(200).json(Array.from(dishesMap.values()));
+    return res
+      .status(200)
+      .json(Array.from(dishesMap.values(), formatDishListItem));
   } catch (error) {
     console.error("Get dishes error:", error);
 
@@ -655,7 +664,7 @@ export const getDishesSharedByMe = async (req, res) => {
           .filter(Boolean);
 
         return {
-          ...formatDish(id, dish),
+          ...formatDishListItem(formatDish(id, dish)),
           sharedCount: sharedWith.length,
           sharedWith,
         };

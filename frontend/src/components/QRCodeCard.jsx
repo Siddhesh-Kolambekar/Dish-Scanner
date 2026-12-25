@@ -158,12 +158,6 @@ function QRCodeCard({
     setQrCodeVisible(false);
   };
 
-  const itemsList = Array.isArray(dish?.items)
-    ? dish?.items
-    : dish?.items && typeof dish?.items === "object"
-      ? Object.values(dish?.items)
-      : [];
-
   const downloadQRCode = () => {
     const svg = document.getElementById(dish?.id);
     const serializer = new XMLSerializer();
@@ -222,17 +216,7 @@ function QRCodeCard({
             {dish?.isPublic ? "Make Private" : "Make Public"}
           </button>
         )}
-      </div>
-      <ul className="qr-item-list">
-        {itemsList.map((item, index) => (
-          <li className="qr-item" key={index}>
-            <span>{item?.name}</span>
-            <span>
-              Qty: {item?.quantity}, Cal: {item?.calories}
-            </span>
-          </li>
-        ))}
-      </ul>
+      </div>  
       {!qrCodeVisible ? (
         <div>
           <div className="edit-delete-div">
