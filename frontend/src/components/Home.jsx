@@ -3,7 +3,6 @@
 import { Link } from "react-router-dom";
 
 const Home = () => {
-  const authToken = localStorage.getItem("authToken");
   return (
     <div className="flex flex-col min-h-screen">
       {/* Main Content */}
@@ -27,7 +26,7 @@ const Home = () => {
                 with ease!
               </p>
 
-              <Link to={authToken ? "/Scanner" : "/Login"}>
+              <Link to="/Scanner">
                 <button className="w-full md:w-auto bg-yellow-300 hover:bg-yellow-400 px-6 py-2 rounded-full font-medium">
                   Scan QR
                 </button>{" "}

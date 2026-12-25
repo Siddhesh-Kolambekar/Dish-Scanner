@@ -58,8 +58,9 @@ router.delete("/:id/qr", authMiddleware, revokeDishQR);
 
 router.get("/:id/qr", optionalAuthMiddleware, getDishQR);
 
-// View a dish through QR code (login required).
-router.get("/:id", authMiddleware, getDishById);
+// View public dishes without login.
+// Private and shared dishes still require valid authentication.
+router.get("/:id", optionalAuthMiddleware, getDishById);
 
 // Update a dish (owner only).
 router.put("/:id", authMiddleware, updateDish);

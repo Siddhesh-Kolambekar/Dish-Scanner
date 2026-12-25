@@ -610,15 +610,12 @@ export const getDishesSharedByMe = async (req, res) => {
     // Keep only dishes shared with at least one user.
     const sharedDishes = ownedDishes.filter(
       ([, dish]) =>
-        Array.isArray(dish.sharedWith) &&
-        dish.sharedWith.length > 0
+        Array.isArray(dish.sharedWith) && dish.sharedWith.length > 0,
     );
 
     // Collect unique recipient IDs.
     const recipientIds = [
-      ...new Set(
-        sharedDishes.flatMap(([, dish]) => dish.sharedWith)
-      ),
+      ...new Set(sharedDishes.flatMap(([, dish]) => dish.sharedWith)),
     ];
 
     // Fetch recipient details from MongoDB.
@@ -640,23 +637,23 @@ export const getDishesSharedByMe = async (req, res) => {
           name: user.name,
           email: user.email,
         },
-      ])
+      ]),
     );
 
     // Format dishes and attach recipient details.
-    const result = sharedDishes.map(([id, dish]) => {
-      const sharedWith = [
-        ...new Set(dish.sharedWith),
-      ]
-        .map((userId) => usersMap.get(userId.toString()))
-        .filter(Boolean);
+    const result = sharedDishes
+      .map(([id, dish]) => {
+        const sharedWith = [...new Set(dish.sharedWith)]
+          .map((userId) => usersMap.get(userId.toString()))
+          .filter(Boolean);
 
-      return {
-        ...formatDish(id, dish),
-        sharedCount: sharedWith.length,
-        sharedWith,
-      };
-    }).filter((dish) => dish.sharedCount > 0);
+        return {
+          ...formatDish(id, dish),
+          sharedCount: sharedWith.length,
+          sharedWith,
+        };
+      })
+      .filter((dish) => dish.sharedCount > 0);
 
     return res.status(200).json(result);
   } catch (error) {
@@ -668,7 +665,7 @@ export const getDishesSharedByMe = async (req, res) => {
   }
 };
 
-// Get an individual dish through its QR code.
+// Get an individual dish.
 export const getDishById = async (req, res) => {
   try {
     const { id } = req.params;
@@ -688,16 +685,14 @@ export const getDishById = async (req, res) => {
     }
 
     const dish = snapshot.val();
+    const userId = req.user?.userId;
 
-    const isOwner = dish.ownerId === req.user.userId;
+    const isOwner = userId === dish.ownerId;
 
     const isShared =
+      typeof userId === "string" &&
       Array.isArray(dish.sharedWith) &&
-      dish.sharedWith.some(
-        (sharedUserId) =>
-          typeof sharedUserId === "string" &&
-          sharedUserId.toLowerCase() === req.user.userId.toLowerCase(),
-      );
+      dish.sharedWith.includes(userId);
 
     const canAccess = dish.isPublic === true || isOwner || isShared;
 

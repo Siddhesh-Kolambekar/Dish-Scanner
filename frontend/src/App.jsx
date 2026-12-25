@@ -1,6 +1,7 @@
 import { Route, Routes } from "react-router-dom";
 import { lazy, Suspense } from "react";
 import Navbar from "./components/Navbar";
+import RequireAuth from "./components/Route/RequireAuth";
 
 // import AllDishes from "./components/AllDishes";
 // import AddDish from "./components/AddDish";
@@ -50,8 +51,10 @@ function App() {
 
           {/* <Route element={<ProtectedRoutes />}> */}
           <Route path="/all-dishes" element={<AllDishes />} />
-          <Route path="/add-dish" element={<AddDish />} />
-          <Route path="/edit/:id" element={<EditDish />} />
+          <Route element={<RequireAuth />}>
+            <Route path="/add-dish" element={<AddDish />} />
+            <Route path="/edit/:id" element={<EditDish />} />
+          </Route>
           {/* </Route> */}
 
           {/* <Route path="/notAdmin" element={<NotAdmin />} />

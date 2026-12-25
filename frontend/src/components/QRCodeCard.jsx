@@ -221,9 +221,11 @@ function QRCodeCard({
     <div className="qr-card-wrapper">
       <div className="flex justify-between items-center">
         <h2 className="qr-card-title">{dishName}</h2>
-        <button className="mb-4" onClick={handleVisibility}>
-          {dish.isPublic ? "Make Private" : "Make Public"}
-        </button>
+        {isEditDeleteVisible && (
+          <button className="mb-4" onClick={handleVisibility}>
+            {dish.isPublic ? "Make Private" : "Make Public"}
+          </button>
+        )}
       </div>
       <ul className="qr-item-list">
         {itemsList.map((item, index) => (
