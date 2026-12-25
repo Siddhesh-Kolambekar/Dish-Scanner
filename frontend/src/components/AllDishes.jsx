@@ -200,10 +200,7 @@ function AllDishes() {
                     dish={dish}
                     dishName={dishName}
                     items={items}
-                    isGenerateQrVisible={false}
-                    isShareUnshareVisible={false}
-                    isEditDeleteVisible={false}
-                    isPublic={true}
+                    isOwner={true}
                     notifyChanges={handleNotifications}
                   />
                 </div>
@@ -240,6 +237,7 @@ function AllDishes() {
                     dish={dish}
                     dishName={dishName}
                     items={items}
+                    isOwner={true}
                     notifyChanges={handleNotifications}
                   />
                 </div>
@@ -279,9 +277,7 @@ function AllDishes() {
                         dish={dish}
                         dishName={dish.dishName}
                         items={dish.items}
-                        isGenerateQrVisible={false}
-                        isShareUnshareVisible={false}
-                        isEditDeleteVisible={false}
+                        isOwner={false}
                         notifyChanges={handleNotifications}
                       />
                     </div>
@@ -309,6 +305,7 @@ function AllDishes() {
                         dishName={dish.dishName}
                         items={dish.items}
                         canShare={false}
+                        isOwner={true}
                         notifyChanges={handleNotifications}
                       />
                     </div>

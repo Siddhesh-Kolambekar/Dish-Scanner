@@ -14,10 +14,7 @@ function QRCodeCard({
   dishName,
   notifyChanges,
   canShare = true,
-  isGenerateQrVisible = true,
-  isEditDeleteVisible = true,
-  isShareUnshareVisible = true,
-  isPublic = false,
+  isOwner = false,
 }) {
   const notify = useNotification();
   const authToken = localStorage.getItem("authToken");
@@ -141,7 +138,7 @@ function QRCodeCard({
       try {
         const response = await axios.get(
           `${VITE_BACKEND_URL}/api/dishes/${dish.id}/qr`,
-          !isPublic && {
+          dish.isPublic && {
             headers: {
               Authorization: `Bearer ${authToken}`,
             },
@@ -221,7 +218,7 @@ function QRCodeCard({
     <div className="qr-card-wrapper">
       <div className="flex justify-between items-center">
         <h2 className="qr-card-title">{dishName}</h2>
-        {isEditDeleteVisible && (
+        {isOwner && (
           <button className="mb-4" onClick={handleVisibility}>
             {dish.isPublic ? "Make Private" : "Make Public"}
           </button>
@@ -246,7 +243,7 @@ function QRCodeCard({
             >
               View QR Code
             </button>
-            {isGenerateQrVisible && (
+            {isOwner && (
               <button
                 className="qr-btn qr-btn-generate"
                 onClick={() => handleQRCode(true)}
@@ -255,7 +252,7 @@ function QRCodeCard({
               </button>
             )}
           </div>
-          {isShareUnshareVisible &&
+          {isOwner &&
             (canShare ? (
               <div className="my-2">
                 <MultiSelectDropdown
@@ -301,7 +298,7 @@ function QRCodeCard({
                 </button>
               </div>
             ))}
-          {isEditDeleteVisible && (
+          {isOwner && (
             <div className="edit-delete-div">
               <Link to={`/edit/${dish.id}`} className="qr-edit-link-wrapper">
                 <button className="editbtn">Edit</button>
